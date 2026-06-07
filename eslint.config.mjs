@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Exclude backend workspace — it has its own toolchain (Wrangler/esbuild)
+    // and its .wrangler/tmp/ bundles contain inline source maps that ESLint
+    // mis-parses as unterminated string literals.
+    "backend/**",
+    "data/**",
   ]),
 ]);
 

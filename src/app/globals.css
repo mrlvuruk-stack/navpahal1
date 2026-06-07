@@ -1,26 +1,78 @@
 @import "tailwindcss";
 
+/* Force Tailwind CSS v4 to use class-based dark mode selector (.dark on html element) */
+@variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-brand-blue: #1f8fc5;      /* Logo Sky Blue */
+  --color-brand-orange: #0f4c81;    /* Logo/Banner Deep Navy for CTAs and buttons */
+  --color-brand-green: #74b672;     /* Logo Leaf Green */
+  --color-warm-off-white: #FFFFFF; /* Pure minimalist white in light mode */
+  --color-warm-gray: #F9F9F9;
+  --color-brand-dark: #000000;      /* Pure black text in light mode */
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Base custom themes mapping to CSS variables */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #FFFFFF;
+  --foreground: #000000;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+.dark {
+  --background: #0B0F17;
+  --foreground: #F8FAFC;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Glassmorphism respecting dark mode */
+.bg-glass {
+  background-color: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.dark .bg-glass {
+  background-color: rgba(11, 15, 23, 0.85);
+}
+
+/* Custom editorial layout highlights */
+.asymmetrical-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+/* Custom scroll reveal and text highlights */
+.animated-underline {
+  position: relative;
+}
+.animated-underline::after {
+  content: '';
+  position: absolute;
+  width: 100%;
+  transform: scaleX(0);
+  height: 2px;
+  bottom: -2px;
+  left: 0;
+  background-color: currentColor;
+  transform-origin: bottom right;
+  transition: transform 0.25s ease-out;
+}
+.animated-underline:hover::after {
+  transform: scaleX(1);
+  transform-origin: bottom left;
+}
+
+/* Custom styles for masonry images */
+.masonry-item {
+  break-inside: avoid;
+  margin-bottom: 1.5rem;
 }

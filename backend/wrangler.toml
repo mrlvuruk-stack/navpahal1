@@ -1,0 +1,16 @@
+name = "navpahal-backend-api"
+main = "src/index.ts"
+compatibility_date = "2024-05-12"
+
+[vars]
+# Configure allowed origins for CORS
+ALLOWED_ORIGIN = "*"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "navpahal-db"
+database_id = "YOUR_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "ASSETS_BUCKET"
+bucket_name = "navpahal-assets"
