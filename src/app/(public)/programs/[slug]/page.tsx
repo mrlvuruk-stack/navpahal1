@@ -38,6 +38,7 @@ const programsData: { [key: string]: any } = {
     duration: "3 Hours",
     objective: "To teach defensive road behaviors and immediate crash-site responder protocols.",
     icon: Shield,
+    heroImage: "/images/bystander-launch.jpg",
     details: "Road traffic accidents represent a massive share of trauma calls. We teach drivers how to respond quickly at a crash site, stem bleeding, and secure the airway of injured motorists while awaiting emergency services.",
     overview: "Bystanders often hesitate at road accident scenes due to fear of legal hassles or lack of medical knowledge. This program addresses both by teaching practical crash-site management under the protection of India's Good Samaritan guidelines.",
     curriculum: [
