@@ -1,8 +1,17 @@
-import fs from "fs";
-import path from "path";
-
 // Define the local database file path inside the workspace for fallback persistence
-const DB_FILE = path.join(process.cwd(), "data", "db.json");
+const DB_FILE = "data/db.json";
+
+// Conditionally require fs and path only when running in Node.js environment (local fallback)
+let fs: any = null;
+let path: any = null;
+if (typeof process !== "undefined" && typeof window === "undefined" && !(process.env as any).DB) {
+  try {
+    fs = require("fs");
+    path = require("path");
+  } catch (e) {
+    // Modules not available in Edge environment
+  }
+}
 
 // Structure interfaces matching the user and PDF specifications
 export interface VolunteerApplication {
@@ -286,14 +295,16 @@ function getD1Binding() {
 // ----------------------------------------------------
 function readLocalDb() {
   try {
-    if (!fs.existsSync(path.dirname(DB_FILE))) {
-      fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
+    const resolvedDbFile = path.resolve(process.cwd(), DB_FILE);
+    const dir = path.dirname(resolvedDbFile);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
     }
-    if (!fs.existsSync(DB_FILE)) {
-      fs.writeFileSync(DB_FILE, JSON.stringify(defaultData, null, 2), "utf-8");
+    if (!fs.existsSync(resolvedDbFile)) {
+      fs.writeFileSync(resolvedDbFile, JSON.stringify(defaultData, null, 2), "utf-8");
       return defaultData;
     }
-    const content = fs.readFileSync(DB_FILE, "utf-8");
+    const content = fs.readFileSync(resolvedDbFile, "utf-8");
     return JSON.parse(content);
   } catch (error) {
     console.error("Error reading database file, using fallback:", error);
@@ -303,10 +314,12 @@ function readLocalDb() {
 
 function writeLocalDb(data: typeof defaultData) {
   try {
-    if (!fs.existsSync(path.dirname(DB_FILE))) {
-      fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
+    const resolvedDbFile = path.resolve(process.cwd(), DB_FILE);
+    const dir = path.dirname(resolvedDbFile);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
     }
-    fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), "utf-8");
+    fs.writeFileSync(resolvedDbFile, JSON.stringify(data, null, 2), "utf-8");
     return true;
   } catch (error) {
     console.error("Error writing to database file:", error);
