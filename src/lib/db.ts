@@ -375,19 +375,18 @@ let bootstrapped = false;
 async function ensureBootstrapped() {
   if (bootstrapped) return;
   try {
-    const { count, error } = await supabase
+    // 1. Check & seed impact_stats
+    const { count: statsCount, error: statsError } = await supabase
       .from("impact_stats")
       .select("*", { count: "exact", head: true });
 
-    if (error) {
-      console.warn("Bootstrap skipped: Database tables might not exist yet. Please run schema.sql:", error.message);
+    if (statsError) {
+      console.warn("Bootstrap skipped: Database tables might not exist yet. Please run schema.sql:", statsError.message);
       return;
     }
 
-    if (count === 0) {
-      console.log("Supabase tables found empty. Seeding initial data...");
-
-      // Seed stats
+    if (statsCount === 0) {
+      console.log("Seeding stats...");
       const statsSeed = defaultData.stats.map(s => ({
         id: s.id,
         name: s.name,
@@ -396,8 +395,14 @@ async function ensureBootstrapped() {
         iconname: s.iconName || ""
       }));
       await supabase.from("impact_stats").insert(statsSeed);
+    }
 
-      // Seed users
+    // 2. Check & seed users
+    const { count: usersCount } = await supabase
+      .from("users")
+      .select("*", { count: "exact", head: true });
+    if (usersCount === 0) {
+      console.log("Seeding users...");
       const usersSeed = defaultData.users.map(u => ({
         id: u.id,
         name: u.name,
@@ -406,8 +411,14 @@ async function ensureBootstrapped() {
         profile_image: u.profileImage
       }));
       await supabase.from("users").insert(usersSeed);
+    }
 
-      // Seed events
+    // 3. Check & seed events
+    const { count: eventsCount } = await supabase
+      .from("events")
+      .select("*", { count: "exact", head: true });
+    if (eventsCount === 0) {
+      console.log("Seeding events...");
       const eventsSeed = defaultData.events.map(e => ({
         id: e.id,
         title: e.title,
@@ -426,8 +437,14 @@ async function ensureBootstrapped() {
         status: e.status
       }));
       await supabase.from("events").insert(eventsSeed);
+    }
 
-      // Seed blog posts
+    // 4. Check & seed blog_posts
+    const { count: blogCount } = await supabase
+      .from("blog_posts")
+      .select("*", { count: "exact", head: true });
+    if (blogCount === 0) {
+      console.log("Seeding blog posts...");
       const blogSeed = defaultData.blogPosts.map(bp => ({
         id: bp.id,
         title: bp.title,
@@ -441,8 +458,14 @@ async function ensureBootstrapped() {
         published_at: bp.publishedAt || new Date().toISOString()
       }));
       await supabase.from("blog_posts").insert(blogSeed);
+    }
 
-      // Seed gallery
+    // 5. Check & seed gallery
+    const { count: galleryCount } = await supabase
+      .from("gallery")
+      .select("*", { count: "exact", head: true });
+    if (galleryCount === 0) {
+      console.log("Seeding gallery...");
       const gallerySeed = defaultData.gallery.map(g => ({
         id: g.id,
         title: g.title,
@@ -452,8 +475,14 @@ async function ensureBootstrapped() {
         created_at: g.createdAt
       }));
       await supabase.from("gallery").insert(gallerySeed);
+    }
 
-      // Seed resources
+    // 6. Check & seed resources
+    const { count: resourcesCount } = await supabase
+      .from("resources")
+      .select("*", { count: "exact", head: true });
+    if (resourcesCount === 0) {
+      console.log("Seeding resources...");
       const resourcesSeed = defaultData.resources.map(r => ({
         id: r.id,
         title: r.title,
@@ -463,9 +492,8 @@ async function ensureBootstrapped() {
         desc: r.desc
       }));
       await supabase.from("resources").insert(resourcesSeed);
-
-      console.log("Supabase successfully populated with seed data.");
     }
+
     bootstrapped = true;
   } catch (err) {
     console.error("Bootstrap database failure:", err);
