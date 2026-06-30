@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
 
+  images: {
+    unoptimized: true,
+  },
+
   // Prevent webpack from watching the backend Cloudflare Worker directory
   webpack(config) {
     config.cache = false;
