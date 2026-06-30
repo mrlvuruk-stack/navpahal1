@@ -6,26 +6,7 @@ import {
 } from "lucide-react";
 import Counter from "@/components/ui/counter";
 
-const achievements = [
-  {
-    title: "0 First Responders Prepared",
-    desc: "We are launching practical drills to give citizens the actual muscle memory needed to administer CPR and manage severe bleeding.",
-    icon: HeartPulse,
-    color: "text-brand-orange bg-brand-orange/5 dark:bg-brand-orange/10"
-  },
-  {
-    title: "0 Institutional Partnerships",
-    desc: "Working to partner with traffic police departments, NSS groups, schools, and housing RWAs to standardise safety training.",
-    icon: Building,
-    color: "text-brand-blue bg-brand-blue/5 dark:bg-brand-orange/10 dark:text-brand-orange"
-  },
-  {
-    title: "0 Active Safety Volunteers",
-    desc: "Building a directory of certified safety advocates who will distribute flyers, coordinate local workshops, and run drills.",
-    icon: Users,
-    color: "text-brand-green bg-brand-green/5 dark:bg-brand-green/10"
-  }
-];
+// Achievements defined dynamically inside component
 
 const successStories = [
   {
@@ -59,6 +40,33 @@ export default function Impact() {
     };
     fetchStats();
   }, []);
+
+  const getStatDisplay = (id: string) => {
+    const stat = stats.find((s) => s.id === id);
+    if (!stat) return "0";
+    return stat.value.toLocaleString();
+  };
+
+  const achievements = [
+    {
+      title: `${getStatDisplay("stat-1")} First Responders Prepared`,
+      desc: "We are launching practical drills to give citizens the actual muscle memory needed to administer CPR and manage severe bleeding.",
+      icon: HeartPulse,
+      color: "text-brand-orange bg-brand-orange/5 dark:bg-brand-orange/10"
+    },
+    {
+      title: `${getStatDisplay("stat-4")} Institutional Partnerships`,
+      desc: "Working to partner with traffic police departments, NSS groups, schools, and housing RWAs to standardise safety training.",
+      icon: Building,
+      color: "text-brand-blue bg-brand-blue/5 dark:bg-brand-orange/10 dark:text-brand-orange"
+    },
+    {
+      title: `${getStatDisplay("stat-3")} Active Safety Volunteers`,
+      desc: "Building a directory of certified safety advocates who will distribute flyers, coordinate local workshops, and run drills.",
+      icon: Users,
+      color: "text-brand-green bg-brand-green/5 dark:bg-brand-green/10"
+    }
+  ];
 
   const displayStats = stats.length > 0 ? stats : [
     { id: "stat-1", name: "Citizens Reached", value: 0, suffix: "", iconName: "Users" },

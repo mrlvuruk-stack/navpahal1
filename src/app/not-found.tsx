@@ -25,7 +25,7 @@ export default function NotFound() {
             alt="NavPahal Logo"
             width={160}
             height={64}
-            className="h-16 w-auto object-contain bg-white dark:bg-slate-100 p-1 rounded-xl"
+            className="h-16 w-auto object-contain"
           />
         </div>
 

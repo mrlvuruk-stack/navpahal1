@@ -1,45 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { 
   FileText, Download, Search, HeartPulse, Shield, Home, Eye, CheckCircle
 } from "lucide-react";
-
-const downloadableResources = [
-  {
-    id: "res-1",
-    title: "Bystander CPR Quick Reference Card",
-    category: "First Aid",
-    fileSize: "1.2 MB",
-    downloads: 3410,
-    desc: "Compact pocket-sized card detailing compressions, breathing ratios, and hand placements for adult and pediatric emergency resuscitation."
-  },
-  {
-    id: "res-2",
-    title: "Good Samaritan Law & Crash Triage Guide",
-    category: "Road Safety",
-    fileSize: "2.4 MB",
-    downloads: 1890,
-    desc: "Understand your legal rights when helping traffic accident casualties in India, alongside basic secure scene protocols."
-  },
-  {
-    id: "res-3",
-    title: "Household Fire & LPG Safety Checklist",
-    category: "Home Safety",
-    fileSize: "980 KB",
-    downloads: 2540,
-    desc: "Practical audit sheet for home safety, checking fire exits, electrical loads, gas regulators, and domestic preparedness."
-  },
-  {
-    id: "res-4",
-    title: "Emergency Contacts Directory (Delhi-NCR)",
-    category: "Emergency Contacts",
-    fileSize: "750 KB",
-    downloads: 4120,
-    desc: "Consolidated directory containing emergency numbers, major public trauma centers, and district-level fire and ambulance channels."
-  }
-];
 
 const articles = [
   {
@@ -53,7 +18,7 @@ const articles = [
   {
     title: "Golden Hour CPR: Why bystander compressions matter",
     slug: "golden-hour-cpr-why-bystander-compressions-matter",
-    excerpt: "Learn how active bystander chest compressions deliver blood to the brain and sustain life during the crucial ten minutes before a medical ambulance arrives.",
+    excerpt: "Learn how active bystander chest compressions deliver oxygenated blood to the brain and sustain life during the crucial ten minutes before a medical ambulance arrives.",
     date: "June 02, 2026",
     category: "First Aid Tips",
     readTime: "7 min read"
@@ -69,10 +34,24 @@ const articles = [
 ];
 
 export default function Resources() {
+  const [resources, setResources] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   
   const [comingSoonId, setComingSoonId] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/resources")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) {
+          setResources(data.data || []);
+        }
+      })
+      .catch((err) => console.error("Error fetching resources:", err))
+      .finally(() => setLoading(false));
+  }, []);
 
   const handleDownload = (id: string) => {
     setComingSoonId(id);
@@ -83,9 +62,9 @@ export default function Resources() {
 
   const categories = ["All", "First Aid", "Road Safety", "Home Safety", "Emergency Contacts"];
 
-  const filteredResources = downloadableResources.filter(res => {
+  const filteredResources = resources.filter(res => {
     const matchesSearch = res.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                          res.desc.toLowerCase().includes(searchTerm.toLowerCase());
+                          (res.desc && res.desc.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesCategory = selectedCategory === "All" || res.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
@@ -150,7 +129,12 @@ export default function Resources() {
 
           {/* Resources List */}
           <div className="space-y-6">
-            {filteredResources.length === 0 ? (
+            {loading ? (
+              <div className="p-20 text-center bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/85 rounded-3xl text-slate-500 dark:text-slate-400 text-sm flex flex-col items-center justify-center gap-3">
+                <div className="w-6 h-6 border-2 border-brand-blue border-t-transparent animate-spin rounded-full" />
+                <span>Loading safety files...</span>
+              </div>
+            ) : filteredResources.length === 0 ? (
               <div className="p-12 text-center bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/85 rounded-3xl text-slate-500 dark:text-slate-400 text-sm">
                 No guides matching search criteria found. Try another query.
               </div>

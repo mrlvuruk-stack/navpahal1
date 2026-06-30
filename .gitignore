@@ -50,3 +50,4 @@ data/db.json
 # PDF/DOCX documents — keep locally, not needed in repo
 *.pdf
 *.docx
+*.rar

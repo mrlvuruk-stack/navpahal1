@@ -54,12 +54,12 @@ export default function Header() {
         {/* Logo */}
         <Link href="/" className="flex items-center group py-1">
           <Image 
-            src="/images/logo.png" 
+            src="/images/navpahal-logo-main.png" 
             alt="NavPahal Logo" 
             width={160}
             height={80}
             priority
-            className="h-16 md:h-20 w-auto rounded-xl object-contain bg-white dark:bg-slate-100 p-1 group-hover:scale-[1.02] transition-transform duration-200"
+            className="h-10 md:h-12 w-auto object-contain group-hover:scale-[1.02] transition-transform duration-200"
           />
         </Link>
 

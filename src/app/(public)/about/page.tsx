@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Users, Award, Shield, Eye, Flame, Compass, BookOpen, HeartHandshake, School, GraduationCap, Heart } from "lucide-react";
@@ -49,6 +50,29 @@ const team = [
 
 
 export default function About() {
+  const [stats, setStats] = useState<any[]>([]);
+
+  useEffect(() => {
+    const loadStats = async () => {
+      try {
+        const res = await fetch("/api/stats");
+        const data = await res.json();
+        if (data.success) {
+          setStats(data.data);
+        }
+      } catch (err) {
+        console.error("Failed to load stats on About page", err);
+      }
+    };
+    loadStats();
+  }, []);
+
+  const getStatDisplay = (id: string) => {
+    const stat = stats.find((s) => s.id === id);
+    if (!stat || stat.value === 0) return "0";
+    return `${stat.value.toLocaleString()}+`;
+  };
+
   return (
     <main className="bg-warm-off-white dark:bg-slate-950 pb-24 font-sans text-brand-dark dark:text-slate-100 transition-colors duration-300 pt-24">
       
@@ -130,49 +154,55 @@ export default function About() {
 
         </div>
 
-        {/* Stats Bar */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 md:p-8 shadow-sm grid grid-cols-2 md:grid-cols-4 gap-6 divide-y md:divide-y-0 md:divide-x divide-slate-100 dark:divide-slate-800">
-          
-          <div className="flex items-center space-x-4 md:pl-4 md:justify-center">
-            <div className="w-12 h-12 bg-brand-blue/10 text-brand-blue flex items-center justify-center rounded-2xl shrink-0">
-              <Users className="w-6 h-6" />
-            </div>
-            <div>
-              <strong className="block font-heading font-extrabold text-2xl text-brand-dark dark:text-slate-150">50,000+</strong>
-              <span className="text-slate-500 dark:text-slate-400 text-xs font-semibold">Lives Reached</span>
-            </div>
+        {/* Our Local Footprint & Impact Section */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-8 md:p-12 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          {/* Narrative Column */}
+          <div className="lg:col-span-7 space-y-4">
+            <span className="text-xs font-bold uppercase tracking-widest text-brand-orange animate-pulse">
+              Our Local Footprint
+            </span>
+            <h3 className="font-heading font-bold text-2xl text-brand-dark dark:text-slate-100">
+              Active & Grounded in Indore
+            </h3>
+            <p className="text-slate-650 dark:text-slate-350 text-sm leading-relaxed">
+              NavPahal is a grass-roots initiative born in Indore, Madhya Pradesh. We focus our energy on practical safety training where it matters most—in our local neighborhoods, schools, and colleges. By partnering with institutions like DAVV Nalanda Campus, residential societies like Shalimar Township, and major venues like the Abhay Prashal Auditorium, we ensure everyday citizens learn life-saving skills right where they live, work, and study.
+            </p>
           </div>
 
-          <div className="flex items-center space-x-4 pt-6 md:pt-0 md:pl-6 md:justify-center">
-            <div className="w-12 h-12 bg-brand-green/10 text-brand-green flex items-center justify-center rounded-2xl shrink-0">
-              <School className="w-6 h-6" />
+          {/* Metric Grid Column */}
+          <div className="lg:col-span-5 grid grid-cols-2 gap-4">
+            <div className="p-5 bg-slate-50 dark:bg-slate-950/40 rounded-2xl border border-slate-100 dark:border-slate-800/80 space-y-1 hover:shadow-sm transition-all duration-200">
+              <span className="text-2xl font-heading font-extrabold text-brand-blue dark:text-brand-orange block">
+                {getStatDisplay("stat-1")}
+              </span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Citizens Trained</span>
+              <p className="text-[10px] text-slate-500 leading-snug">Everyday bystanders equipped with CPR & first-aid skills.</p>
             </div>
-            <div>
-              <strong className="block font-heading font-extrabold text-2xl text-brand-dark dark:text-slate-150">500+</strong>
-              <span className="text-slate-500 dark:text-slate-400 text-xs font-semibold">Institutions Partnered</span>
+            
+            <div className="p-5 bg-slate-50 dark:bg-slate-950/40 rounded-2xl border border-slate-100 dark:border-slate-800/80 space-y-1 hover:shadow-sm transition-all duration-200">
+              <span className="text-2xl font-heading font-extrabold text-brand-green block">
+                {getStatDisplay("stat-2")}
+              </span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Local Workshops</span>
+              <p className="text-[10px] text-slate-500 leading-snug">Conducted across housing societies and offices in Indore.</p>
+            </div>
+
+            <div className="p-5 bg-slate-50 dark:bg-slate-950/40 rounded-2xl border border-slate-100 dark:border-slate-800/80 space-y-1 hover:shadow-sm transition-all duration-200">
+              <span className="text-2xl font-heading font-extrabold text-brand-green block">
+                {getStatDisplay("stat-3")}
+              </span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Active Responders</span>
+              <p className="text-[10px] text-slate-500 leading-snug">Registered local volunteers ready to assist and educate.</p>
+            </div>
+
+            <div className="p-5 bg-slate-50 dark:bg-slate-950/40 rounded-2xl border border-slate-100 dark:border-slate-800/80 space-y-1 hover:shadow-sm transition-all duration-200">
+              <span className="text-2xl font-heading font-extrabold text-brand-blue dark:text-brand-orange block">
+                {getStatDisplay("stat-4")}
+              </span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Partners Engaged</span>
+              <p className="text-[10px] text-slate-500 leading-snug">Schools, colleges, and resident welfare groups associated.</p>
             </div>
           </div>
-
-          <div className="flex items-center space-x-4 pt-6 md:pt-0 md:pl-6 md:justify-center">
-            <div className="w-12 h-12 bg-brand-blue/10 text-brand-blue flex items-center justify-center rounded-2xl shrink-0">
-              <GraduationCap className="w-6 h-6" />
-            </div>
-            <div>
-              <strong className="block font-heading font-extrabold text-2xl text-brand-dark dark:text-slate-150">1,200+</strong>
-              <span className="text-slate-500 dark:text-slate-400 text-xs font-semibold">Training Sessions Conducted</span>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-4 pt-6 md:pt-0 md:pl-6 md:justify-center">
-            <div className="w-12 h-12 bg-brand-green/10 text-brand-green flex items-center justify-center rounded-2xl shrink-0">
-              <Heart className="w-6 h-6" />
-            </div>
-            <div>
-              <strong className="block font-heading font-extrabold text-2xl text-brand-dark dark:text-slate-150">5,000+</strong>
-              <span className="text-slate-500 dark:text-slate-400 text-xs font-semibold">Volunteers Across India</span>
-            </div>
-          </div>
-
         </div>
       </section>
 

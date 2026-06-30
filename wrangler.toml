@@ -13,6 +13,12 @@ NEXT_PUBLIC_TURNSTILE_SITE_KEY = "1x00000000000000000000AA"
 # Admin Security Passcode (change before deployment)
 # ADMIN_PASSCODE = "navpahal2026"
 
+# Supabase Credentials
+SUPABASE_URL = "https://emgnnifkktgmsmvnscpz.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_GUDRLnHrl0hQvvSbcWbPvQ_imzENJjY"
+SUPABASE_SECRET_KEY = ""
+SUPABASE_JWKS_URL = "https://emgnnifkktgmsmvnscpz.supabase.co/auth/v1/.well-known/jwks.json"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "navpahal-db"

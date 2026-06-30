@@ -121,14 +121,13 @@ export default function Home() {
             >
               <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#000_1px,transparent_1px)] dark:bg-[radial-gradient(#fff_1px,transparent_1px)] bg-[size:1.5rem_1.5rem] pointer-events-none" />
               
-              <div className="relative z-10 w-full flex items-center justify-center p-6 bg-slate-50 dark:bg-slate-950/40 rounded-2xl border border-slate-100 dark:border-slate-800/80 flex-grow mb-6">
+              <div className="relative z-10 w-full rounded-2xl border border-slate-200 dark:border-slate-800/80 flex-grow mb-6 overflow-hidden min-h-[220px]">
                 <Image 
-                  src="/images/logo.png" 
-                  alt="NavPahal Logo" 
-                  width={220}
-                  height={220}
+                  src="/images/cpr-training.jpg" 
+                  alt="NavPahal CPR Training" 
+                  fill
                   priority
-                  className="max-w-full h-auto max-h-[165px] md:max-h-[220px] object-contain"
+                  className="object-cover transition-transform duration-300 hover:scale-[1.02]"
                 />
               </div>
               

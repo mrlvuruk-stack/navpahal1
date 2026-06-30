@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { 
-  Lock, LayoutDashboard, Users, MessageSquare, Calendar, BarChart3, PlusCircle, CheckCircle, XCircle, Trash2, ShieldAlert, BookOpen, Edit
+  Lock, LayoutDashboard, Users, MessageSquare, Calendar, BarChart3, PlusCircle, CheckCircle, XCircle, Trash2, ShieldAlert, BookOpen, Edit, Image as ImageIcon, FileText
 } from "lucide-react";
 
 export default function AdminDashboard() {
@@ -33,6 +33,8 @@ export default function AdminDashboard() {
     maxParticipants: 100
   });
   const [eventSuccess, setEventSuccess] = useState("");
+  const [isEditingEvent, setIsEditingEvent] = useState(false);
+  const [editingEventId, setEditingEventId] = useState("");
 
   // Manage Stats Form State
   const [statValues, setStatValues] = useState<{ [key: string]: number }>({});
@@ -52,6 +54,26 @@ export default function AdminDashboard() {
   const [blogSuccess, setBlogSuccess] = useState("");
   const [isEditingBlog, setIsEditingBlog] = useState(false);
   const [editingBlogId, setEditingBlogId] = useState("");
+
+  // Gallery Management States
+  const [gallery, setGallery] = useState<any[]>([]);
+  const [galleryForm, setGalleryForm] = useState({
+    title: "",
+    category: "Workshops",
+    desc: "",
+    image: ""
+  });
+  const [gallerySuccess, setGallerySuccess] = useState("");
+
+  // Safety Resources States
+  const [resources, setResources] = useState<any[]>([]);
+  const [resourceForm, setResourceForm] = useState({
+    title: "",
+    category: "First Aid",
+    fileSize: "1.0 MB",
+    desc: ""
+  });
+  const [resourceSuccess, setResourceSuccess] = useState("");
 
   useEffect(() => {
     // Check if authenticated
@@ -78,22 +100,26 @@ export default function AdminDashboard() {
   const fetchDashboardData = async () => {
     setLoading(true);
     try {
-      const [resApps, resInq, resEvents, resReg, resStats, resBlog] = await Promise.all([
+      const [resApps, resInq, resEvents, resReg, resStats, resBlog, resGallery, resResources] = await Promise.all([
         fetch("/api/volunteer"),
         fetch("/api/contact"),
         fetch("/api/events"),
         fetch("/api/events/register"),
         fetch("/api/stats"),
-        fetch("/api/blog")
+        fetch("/api/blog"),
+        fetch("/api/gallery"),
+        fetch("/api/resources")
       ]);
 
-      const [appsData, inqData, eventsData, regData, statsData, blogData] = await Promise.all([
+      const [appsData, inqData, eventsData, regData, statsData, blogData, galleryData, resourcesData] = await Promise.all([
         resApps.json(),
         resInq.json(),
         resEvents.json(),
         resReg.json(),
         resStats.json(),
-        resBlog.json()
+        resBlog.json(),
+        resGallery.json(),
+        resResources.json()
       ]);
 
       setApplications(appsData.data || []);
@@ -102,6 +128,8 @@ export default function AdminDashboard() {
       setRegistrations(regData.data || []);
       setStats(statsData.data || []);
       setBlogPosts(blogData.data || []);
+      setGallery(galleryData.data || []);
+      setResources(resourcesData.data || []);
 
       // Populate stat values
       const initialStats: { [key: string]: number } = {};
@@ -211,6 +239,89 @@ export default function AdminDashboard() {
         });
         fetchDashboardData();
         setTimeout(() => setEventSuccess(""), 4000);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleEditEventClick = (evt: any) => {
+    setEventForm({
+      title: evt.title,
+      description: evt.description || "",
+      eventType: evt.eventType || "Workshop",
+      eventDate: evt.eventDate || "",
+      startTime: evt.startTime || "",
+      endTime: evt.endTime || "",
+      venue: evt.venue || "",
+      city: evt.city || "",
+      organizer: evt.organizer || "NavPahal Outreach Team",
+      maxParticipants: evt.maxParticipants || 100
+    });
+    setEditingEventId(evt.id);
+    setIsEditingEvent(true);
+  };
+
+  const handleCancelEditEvent = () => {
+    setEventForm({
+      title: "",
+      description: "",
+      eventType: "Workshop",
+      eventDate: "",
+      startTime: "",
+      endTime: "",
+      venue: "",
+      city: "",
+      organizer: "NavPahal Outreach Team",
+      maxParticipants: 100
+    });
+    setIsEditingEvent(false);
+    setEditingEventId("");
+  };
+
+  const handleUpdateEvent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const slug = eventForm.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    try {
+      const res = await fetch(`/api/events/${editingEventId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...eventForm, slug })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setEventSuccess("Event updated successfully!");
+        setEventForm({
+          title: "",
+          description: "",
+          eventType: "Workshop",
+          eventDate: "",
+          startTime: "",
+          endTime: "",
+          venue: "",
+          city: "",
+          organizer: "NavPahal Outreach Team",
+          maxParticipants: 100
+        });
+        setIsEditingEvent(false);
+        setEditingEventId("");
+        fetchDashboardData();
+        setTimeout(() => setEventSuccess(""), 4000);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleDeleteEvent = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this event?")) return;
+    try {
+      const res = await fetch(`/api/events/${id}`, {
+        method: "DELETE"
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchDashboardData();
       }
     } catch (err) {
       console.error(err);
@@ -344,6 +455,117 @@ export default function AdminDashboard() {
     setEditingBlogId("");
   };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    if (file.size > 2 * 1024 * 1024) {
+      alert("Image is too large. Please upload an image smaller than 2MB.");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setGalleryForm((prev) => ({
+        ...prev,
+        image: reader.result as string
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleCreateGalleryItem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!galleryForm.image) {
+      alert("Please upload or select a photo first.");
+      return;
+    }
+    try {
+      const res = await fetch("/api/gallery", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(galleryForm)
+      });
+      const data = await res.json();
+      if (data.success) {
+        setGallerySuccess("Photo added to gallery successfully!");
+        setGalleryForm({
+          title: "",
+          category: "Workshops",
+          desc: "",
+          image: ""
+        });
+        fetchDashboardData();
+        setTimeout(() => setGallerySuccess(""), 4000);
+      } else {
+        alert("Failed to add photo: " + data.error);
+      }
+    } catch (err) {
+      console.error("Create gallery item error:", err);
+    }
+  };
+
+  const handleDeleteGalleryItem = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this photo from the public gallery?")) return;
+    try {
+      const res = await fetch(`/api/gallery/${id}`, {
+        method: "DELETE"
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchDashboardData();
+      } else {
+        alert("Failed to delete photo: " + data.error);
+      }
+    } catch (err) {
+      console.error("Delete gallery item error:", err);
+    }
+  };
+
+  const handleCreateResource = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await fetch("/api/resources", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(resourceForm)
+      });
+      const data = await res.json();
+      if (data.success) {
+        setResourceSuccess("Resource created successfully!");
+        setResourceForm({
+          title: "",
+          category: "First Aid",
+          fileSize: "1.0 MB",
+          desc: ""
+        });
+        fetchDashboardData();
+        setTimeout(() => setResourceSuccess(""), 4000);
+      } else {
+        alert("Failed to create resource: " + data.error);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleDeleteResource = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this resource?")) return;
+    try {
+      const res = await fetch(`/api/resources/${id}`, {
+        method: "DELETE"
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchDashboardData();
+      } else {
+        alert("Failed to delete resource: " + data.error);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-450 dark:bg-slate-950">
@@ -445,6 +667,26 @@ export default function AdminDashboard() {
             <BookOpen className="w-4 h-4" />
             <span>Manage Blog</span>
           </button>
+
+          <button
+            onClick={() => setActiveTab("gallery")}
+            className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+              activeTab === "gallery" ? "bg-brand-blue text-white" : "hover:bg-slate-800/60 hover:text-white text-slate-300"
+            }`}
+          >
+            <ImageIcon className="w-4 h-4" />
+            <span>Manage Gallery</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("resources")}
+            className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+              activeTab === "resources" ? "bg-brand-blue text-white" : "hover:bg-slate-800/60 hover:text-white text-slate-300"
+            }`}
+          >
+            <FileText className="w-4 h-4" />
+            <span>Manage Resources</span>
+          </button>
         </nav>
 
         <div className="p-4 border-t border-slate-800 text-[10px] text-slate-500">
@@ -485,7 +727,7 @@ export default function AdminDashboard() {
             {activeTab === "overview" && (
               <div className="space-y-8">
                 {/* Stats Cards Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-6">
                   <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">Volunteers Registered</span>
                     <span className="text-3xl font-heading font-bold text-brand-dark block">{stats.find(s => s.id === "stat-3")?.value || 0}</span>
@@ -509,6 +751,14 @@ export default function AdminDashboard() {
                   <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">Blog Posts</span>
                     <span className="text-3xl font-heading font-bold text-brand-blue block">{blogPosts.length}</span>
+                  </div>
+                  <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">Gallery Photos</span>
+                    <span className="text-3xl font-heading font-bold text-brand-orange block">{gallery.length}</span>
+                  </div>
+                  <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">Safety Resources</span>
+                    <span className="text-3xl font-heading font-bold text-brand-green block">{resources.length}</span>
                   </div>
                 </div>
 
@@ -685,7 +935,8 @@ export default function AdminDashboard() {
                 {/* Event Creation Form */}
                 <div className="xl:col-span-5 bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm h-fit">
                   <h3 className="font-heading font-bold text-xl mb-6 flex items-center">
-                    <PlusCircle className="w-5 h-5 mr-2 text-brand-blue" /> Add New Event
+                    <PlusCircle className="w-5 h-5 mr-2 text-brand-blue" />
+                    {isEditingEvent ? "Edit Event / Campaign" : "Add New Event"}
                   </h3>
                   
                   {eventSuccess && (
@@ -694,7 +945,7 @@ export default function AdminDashboard() {
                     </div>
                   )}
 
-                  <form onSubmit={handleCreateEvent} className="space-y-4">
+                  <form onSubmit={isEditingEvent ? handleUpdateEvent : handleCreateEvent} className="space-y-4">
                     <div>
                       <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Event Title</label>
                       <input
@@ -797,12 +1048,23 @@ export default function AdminDashboard() {
                       </div>
                     </div>
 
-                    <button
-                      type="submit"
-                      className="w-full py-3 bg-brand-orange hover:bg-brand-orange/95 text-white font-semibold rounded-xl text-sm transition-all shadow-sm hover:shadow-md cursor-pointer"
-                    >
-                      Publish Event
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        type="submit"
+                        className="flex-grow py-3 bg-brand-orange hover:bg-brand-orange/95 text-white font-semibold rounded-xl text-sm transition-all shadow-sm hover:shadow-md cursor-pointer"
+                      >
+                        {isEditingEvent ? "Save Event Updates" : "Publish Event"}
+                      </button>
+                      {isEditingEvent && (
+                        <button
+                          type="button"
+                          onClick={handleCancelEditEvent}
+                          className="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition-colors cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                    </div>
                   </form>
                 </div>
 
@@ -826,11 +1088,29 @@ export default function AdminDashboard() {
                             {evt.venue}, {evt.city}
                           </p>
                         </div>
-                        <div className="text-right shrink-0">
-                          <span className="text-xs font-semibold text-slate-500 block">Registrations</span>
-                          <span className="text-lg font-heading font-bold text-brand-blue block">
-                            {evt.registeredCount} / {evt.maxParticipants}
-                          </span>
+                        <div className="flex items-center gap-4 shrink-0">
+                          <div className="text-right">
+                            <span className="text-xs font-semibold text-slate-500 block">Registrations</span>
+                            <span className="text-lg font-heading font-bold text-brand-blue block">
+                              {evt.registeredCount} / {evt.maxParticipants}
+                            </span>
+                          </div>
+                          <div className="flex flex-col gap-1">
+                            <button
+                              onClick={() => handleEditEventClick(evt)}
+                              className="p-1.5 hover:bg-slate-200 text-slate-600 rounded-lg transition-colors cursor-pointer"
+                              title="Edit Event"
+                            >
+                              <Edit className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteEvent(evt.id)}
+                              className="p-1.5 hover:bg-red-50 text-red-600 rounded-lg transition-colors cursor-pointer"
+                              title="Delete Event"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -1028,6 +1308,251 @@ export default function AdminDashboard() {
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Gallery Control Panel */}
+            {activeTab === "gallery" && (
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
+                {/* Photo Upload / Add Form */}
+                <div className="xl:col-span-5 bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm h-fit">
+                  <h3 className="font-heading font-bold text-xl mb-6 flex items-center">
+                    <PlusCircle className="w-5 h-5 mr-2 text-brand-blue" /> Add New Photo
+                  </h3>
+                  
+                  {gallerySuccess && (
+                    <div className="bg-green-50 border border-green-200 text-green-700 p-4 rounded-xl text-xs font-semibold mb-5">
+                      {gallerySuccess}
+                    </div>
+                  )}
+
+                  <form onSubmit={handleCreateGalleryItem} className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Photo Title</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Hands-on CPR session at school"
+                        value={galleryForm.title}
+                        onChange={(e) => setGalleryForm({ ...galleryForm, title: e.target.value })}
+                        className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-brand-blue bg-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Description / Caption</label>
+                      <textarea
+                        required
+                        rows={3}
+                        placeholder="Describe the activity, location, and participants..."
+                        value={galleryForm.desc}
+                        onChange={(e) => setGalleryForm({ ...galleryForm, desc: e.target.value })}
+                        className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-brand-blue bg-white"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Category</label>
+                        <select
+                          value={galleryForm.category}
+                          onChange={(e) => setGalleryForm({ ...galleryForm, category: e.target.value })}
+                          className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-brand-blue bg-white"
+                        >
+                          <option value="Workshops">Workshops</option>
+                          <option value="Schools">Schools</option>
+                          <option value="Colleges">Colleges</option>
+                          <option value="Community">Community</option>
+                          <option value="Campaigns">Campaigns</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Upload Photo File</label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileChange}
+                        className="w-full px-4 py-2 text-sm border border-slate-200 rounded-xl file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-brand-blue/5 file:text-brand-blue hover:file:bg-brand-blue/10 cursor-pointer bg-white"
+                      />
+                      <p className="text-[10px] text-slate-450 mt-1">Supports PNG, JPG, JPEG (Max 2MB)</p>
+                    </div>
+
+                    {galleryForm.image && (
+                      <div className="mt-4 p-2 border border-slate-200 rounded-2xl bg-slate-50">
+                        <span className="block text-[10px] font-bold text-slate-400 uppercase mb-2">Image Preview</span>
+                        <div className="relative aspect-[4/3] w-full rounded-xl overflow-hidden bg-white flex items-center justify-center border border-slate-100">
+                          <img 
+                            src={galleryForm.image} 
+                            alt="Upload Preview" 
+                            className="max-h-full max-w-full object-contain p-2"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      className="w-full py-3 bg-brand-orange hover:bg-brand-orange/95 text-white font-semibold rounded-xl text-sm transition-all shadow-sm hover:shadow-md cursor-pointer"
+                    >
+                      Add to Gallery
+                    </button>
+                  </form>
+                </div>
+
+                {/* Gallery Photos List */}
+                <div className="xl:col-span-7 bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm">
+                  <h3 className="font-heading font-bold text-xl mb-6">Gallery Images ({gallery.length})</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-[70vh] overflow-y-auto pr-2">
+                    {gallery.map((item) => (
+                      <div key={item.id} className="bg-slate-50 border border-slate-100 rounded-2xl p-4 flex flex-col justify-between hover:border-slate-200 transition-all">
+                        <div>
+                          <div className="relative aspect-[4/3] w-full rounded-xl overflow-hidden bg-white mb-3 flex items-center justify-center border border-slate-150">
+                            <img 
+                              src={item.image} 
+                              alt={item.title} 
+                              className="max-h-full max-w-full object-contain p-1"
+                            />
+                          </div>
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="font-bold text-sm text-brand-dark line-clamp-1">{item.title}</span>
+                            <span className="text-[9px] font-bold uppercase tracking-wider bg-brand-blue/5 text-brand-blue px-2 py-0.5 rounded shrink-0">
+                              {item.category}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-4">
+                            {item.desc}
+                          </p>
+                        </div>
+                        <div className="flex items-center justify-between pt-2 border-t border-slate-200/60 mt-auto">
+                          <span className="text-[10px] text-slate-400">
+                            {new Date(item.createdAt).toLocaleDateString()}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteGalleryItem(item.id)}
+                            className="p-1.5 bg-red-50 hover:bg-red-100 text-red-600 hover:text-red-700 rounded-xl transition-all cursor-pointer"
+                            title="Delete Photo"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Manage Resources Control Panel */}
+            {activeTab === "resources" && (
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 font-sans text-brand-dark">
+                {/* Resource Creation Form */}
+                <div className="xl:col-span-5 bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm h-fit">
+                  <h3 className="font-heading font-bold text-xl mb-6 flex items-center">
+                    <PlusCircle className="w-5 h-5 mr-2 text-brand-blue" /> Add Safety Resource
+                  </h3>
+                  
+                  {resourceSuccess && (
+                    <div className="bg-green-50 border border-green-200 text-green-700 p-4 rounded-xl text-xs font-semibold mb-5">
+                      {resourceSuccess}
+                    </div>
+                  )}
+
+                  <form onSubmit={handleCreateResource} className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Resource Title</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Bystander CPR Reference Guide"
+                        value={resourceForm.title}
+                        onChange={(e) => setResourceForm({ ...resourceForm, title: e.target.value })}
+                        className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-brand-blue bg-white"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Category</label>
+                        <select
+                          value={resourceForm.category}
+                          onChange={(e) => setResourceForm({ ...resourceForm, category: e.target.value })}
+                          className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none bg-white"
+                        >
+                          <option>First Aid</option>
+                          <option>Road Safety</option>
+                          <option>Home Safety</option>
+                          <option>Emergency Contacts</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">File Size</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. 1.2 MB"
+                          value={resourceForm.fileSize}
+                          onChange={(e) => setResourceForm({ ...resourceForm, fileSize: e.target.value })}
+                          className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none bg-white"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Description</label>
+                      <textarea
+                        required
+                        rows={4}
+                        placeholder="Describe the guide contents and how it helps..."
+                        value={resourceForm.desc}
+                        onChange={(e) => setResourceForm({ ...resourceForm, desc: e.target.value })}
+                        className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-brand-blue bg-white"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="w-full py-3 bg-brand-orange hover:bg-brand-orange/95 text-white font-semibold rounded-xl text-sm transition-all shadow-sm hover:shadow-md cursor-pointer"
+                    >
+                      Publish Resource
+                    </button>
+                  </form>
+                </div>
+
+                {/* Published Resources List */}
+                <div className="xl:col-span-7 bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm">
+                  <h3 className="font-heading font-bold text-xl mb-6">Published Safety Resources ({resources.length})</h3>
+                  <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-2">
+                    {resources.map((res) => (
+                      <div key={res.id} className="p-4 bg-slate-50 rounded-2xl flex items-center justify-between border border-slate-100 hover:border-slate-200 transition-colors">
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="font-bold text-base text-brand-dark">{res.title}</span>
+                            <span className="text-[10px] font-bold uppercase tracking-wider bg-brand-blue/5 text-brand-blue px-2 py-0.5 rounded">
+                              {res.category}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-500 line-clamp-2">
+                            {res.desc}
+                          </p>
+                          <span className="text-[10px] text-slate-450 block mt-1">
+                            File Size: {res.fileSize} &bull; Downloads: {res.downloads}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteResource(res.id)}
+                          className="p-2 hover:bg-red-50 text-red-600 rounded-xl transition-colors cursor-pointer shrink-0"
+                          title="Delete Resource"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
                     ))}
                   </div>

@@ -1,85 +1,68 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import { 
-  Users, Shield, School, Building, Calendar, X, Maximize2, Compass
+  Users, Shield, School, Building, Calendar, X, Maximize2, Compass, Loader2
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
-const galleryItems = [
-  {
-    id: "g-1",
-    title: "CPR Hands-on Practice with Manikins",
-    category: "Workshops",
-    desc: "Bystanders practicing correct hand placement, rhythm, and compression depth on CPR manikins under coordinator oversight at Vijay Nagar, Indore.",
-    color: "from-brand-blue/30 to-brand-blue/10 dark:from-slate-950 dark:to-slate-900",
-    icon: Shield,
-    image: "/images/cpr-training.jpg"
-  },
-  {
-    id: "g-2",
-    title: "First Aid Training in High Schools",
-    category: "Schools",
-    desc: "Students practicing hands-on CPR drills on adult-sized manikins under instructor supervision.",
-    color: "from-brand-orange/30 to-brand-orange/10 dark:from-slate-950 dark:to-slate-900",
-    icon: School,
-    image: "/images/school-training.jpg"
-  },
-  {
-    id: "g-3",
-    title: "NavPahal Bystander Campaign Launch",
-    category: "Campaigns",
-    desc: "NavPahal launched the Bystander Campaign to empower everyday citizens with the knowledge and confidence to act during medical emergencies in Indore and Bhopal.",
-    color: "from-brand-green/30 to-brand-green/10 dark:from-slate-950 dark:to-slate-900",
-    icon: Compass,
-    image: "/images/bystander-launch.jpg"
-  },
-  {
-    id: "g-4",
-    title: "University Trauma Seminar",
-    category: "Colleges",
-    desc: "University students and NCC/NSS cadets attending a trauma response and first aid seminar in Indore.",
-    color: "from-purple-500/20 to-purple-500/5 dark:from-slate-950 dark:to-slate-900",
-    icon: Users,
-    image: "/images/university-seminar.jpg"
-  },
-  {
-    id: "g-5",
-    title: "Community Safety Drill",
-    category: "Community",
-    desc: "Residents practicing hands-on stretcher carry, wound bandaging, and community evacuation routes during a residential safety drill in Indore.",
-    color: "from-slate-500/20 to-slate-500/5 dark:from-slate-950 dark:to-slate-900",
-    icon: Building,
-    image: "/images/community-drill.jpg"
-  },
-  {
-    id: "g-6",
-    title: "Bleeding Control Clinic",
-    category: "Workshops",
-    desc: "Hands-on tourniquet and gauze packing training conducted by certified medical first responders.",
-    color: "from-red-500/20 to-red-500/5 dark:from-slate-950 dark:to-slate-900",
-    icon: Shield,
-    image: "/images/bleeding-clinic.jpg"
-  },
-  {
-    id: "g-7",
-    title: "RWA Fire Safety & LPG Awareness",
-    category: "Community",
-    desc: "Residents practicing fire extinguisher operations and LPG safety checks during a residential drill in Indore.",
-    color: "from-orange-500/20 to-orange-500/5 dark:from-slate-950 dark:to-slate-900",
-    icon: Building,
-    image: "/images/fire-safety.jpg"
-  }
-];
+interface GalleryItem {
+  id: string;
+  title: string;
+  category: string;
+  desc: string;
+  color?: string;
+  image: string;
+  createdAt: string;
+}
+
+const categoryIcons: Record<string, any> = {
+  "Workshops": Shield,
+  "Schools": School,
+  "Colleges": Users,
+  "Community": Building,
+  "Campaigns": Compass,
+  "Default": Shield
+};
+
+const categoryColors: Record<string, string> = {
+  "Workshops": "from-brand-blue/30 to-brand-blue/10 dark:from-slate-950 dark:to-slate-900",
+  "Schools": "from-brand-orange/30 to-brand-orange/10 dark:from-slate-950 dark:to-slate-900",
+  "Campaigns": "from-brand-green/30 to-brand-green/10 dark:from-slate-950 dark:to-slate-900",
+  "Colleges": "from-purple-500/20 to-purple-500/5 dark:from-slate-950 dark:to-slate-900",
+  "Community": "from-slate-500/20 to-slate-500/5 dark:from-slate-950 dark:to-slate-900",
+};
 
 export default function Gallery() {
+  const [items, setItems] = useState<GalleryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const [selectedImage, setSelectedImage] = useState<any>(null);
+  const [selectedImage, setSelectedImage] = useState<GalleryItem | null>(null);
 
   const categories = ["All", "Workshops", "Schools", "Colleges", "Community", "Campaigns"];
 
-  const filteredItems = galleryItems.filter(item => {
+  useEffect(() => {
+    async function fetchGallery() {
+      try {
+        const res = await fetch("/api/gallery");
+        const json = await res.json();
+        if (json.success) {
+          setItems(json.data);
+        } else {
+          setError(json.error || "Failed to load gallery");
+        }
+      } catch (err) {
+        setError("Network error. Failed to load gallery.");
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchGallery();
+  }, []);
+
+  const filteredItems = items.filter(item => {
     return selectedCategory === "All" || item.category === selectedCategory;
   });
 
@@ -121,50 +104,86 @@ export default function Gallery() {
           ))}
         </div>
 
-        {/* Masonry grid layout */}
-        <div className="columns-1 sm:columns-2 lg:columns-3 gap-6 space-y-6">
-          {filteredItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <motion.div
-                key={item.id}
-                layout
-                onClick={() => setSelectedImage(item)}
-                className="masonry-item bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-all group cursor-pointer relative"
-              >
-                <div className={`w-full aspect-[4/3] bg-gradient-to-tr ${item.color} flex flex-col items-center justify-center p-8 relative overflow-hidden`}>
-                  {item.image ? (
-                    <Image 
-                      src={item.image} 
-                      alt={item.title} 
-                      width={500}
-                      height={375}
-                      className="w-full h-full object-contain p-4 group-hover:scale-105 transition-transform duration-300 bg-white dark:bg-slate-950 rounded-2xl border border-slate-100 dark:border-slate-800/80" 
-                    />
-                  ) : (
-                    <Icon className="w-12 h-12 text-brand-blue/30 dark:text-brand-orange/40 group-hover:scale-110 transition-transform duration-200" />
-                  )}
-                  
-                  <div className="absolute top-4 right-4 p-2 bg-white/20 dark:bg-slate-900/60 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Maximize2 className="w-4 h-4 text-brand-dark dark:text-slate-100" />
-                  </div>
-                </div>
+        {/* Loader State */}
+        {loading && (
+          <div className="flex flex-col items-center justify-center py-20 space-y-4">
+            <Loader2 className="w-10 h-10 text-brand-blue dark:text-brand-orange animate-spin" />
+            <p className="text-sm text-slate-500 dark:text-slate-400">Loading gallery snapshots...</p>
+          </div>
+        )}
 
-                <div className="p-6 space-y-2">
-                  <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    <span>{item.category}</span>
+        {/* Error State */}
+        {!loading && error && (
+          <div className="bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900 text-red-650 dark:text-red-400 p-6 rounded-2xl text-center max-w-md mx-auto">
+            <p className="font-semibold">{error}</p>
+            <button 
+              onClick={() => window.location.reload()} 
+              className="mt-3 text-xs bg-red-600 hover:bg-red-750 text-white font-semibold px-4 py-2 rounded-xl"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* Empty State */}
+        {!loading && !error && filteredItems.length === 0 && (
+          <div className="text-center py-20 border border-dashed border-slate-200 dark:border-slate-800 rounded-3xl bg-white dark:bg-slate-900/40 max-w-md mx-auto p-8 space-y-3">
+            <Users className="w-12 h-12 text-slate-350 dark:text-slate-650 mx-auto" />
+            <h3 className="font-heading font-bold text-lg">No photos found</h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              There are no photos uploaded yet in the "{selectedCategory}" category.
+            </p>
+          </div>
+        )}
+
+        {/* Masonry grid layout */}
+        {!loading && !error && filteredItems.length > 0 && (
+          <div className="columns-1 sm:columns-2 lg:columns-3 gap-6 space-y-6">
+            {filteredItems.map((item) => {
+              const Icon = categoryIcons[item.category] || Shield;
+              const itemColor = item.color || categoryColors[item.category] || "from-slate-500/20 to-slate-500/5 dark:from-slate-950 dark:to-slate-900";
+              return (
+                <motion.div
+                  key={item.id}
+                  layout
+                  onClick={() => setSelectedImage(item)}
+                  className="masonry-item bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-all group cursor-pointer relative break-inside-avoid"
+                >
+                  <div className={`w-full aspect-[4/3] bg-gradient-to-tr ${itemColor} flex flex-col items-center justify-center p-8 relative overflow-hidden`}>
+                    {item.image ? (
+                      <Image 
+                        src={item.image} 
+                        alt={item.title} 
+                        width={500}
+                        height={375}
+                        unoptimized={item.image.startsWith("data:")}
+                        className="w-full h-full object-contain p-4 group-hover:scale-105 transition-transform duration-300 bg-white dark:bg-slate-950 rounded-2xl border border-slate-100 dark:border-slate-800/80" 
+                      />
+                    ) : (
+                      <Icon className="w-12 h-12 text-brand-blue/30 dark:text-brand-orange/40 group-hover:scale-110 transition-transform duration-200" />
+                    )}
+                    
+                    <div className="absolute top-4 right-4 p-2 bg-white/20 dark:bg-slate-900/60 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Maximize2 className="w-4 h-4 text-brand-dark dark:text-slate-100" />
+                    </div>
                   </div>
-                  <h3 className="font-heading font-bold text-lg text-brand-dark dark:text-slate-100 group-hover:text-brand-blue dark:group-hover:text-brand-orange transition-colors">
-                    {item.title}
-                  </h3>
-                  <p className="text-slate-500 dark:text-slate-400 text-xs leading-relaxed line-clamp-2">
-                    {item.desc}
-                  </p>
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
+
+                  <div className="p-6 space-y-2">
+                    <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-550">
+                      <span>{item.category}</span>
+                    </div>
+                    <h3 className="font-heading font-bold text-lg text-brand-dark dark:text-slate-100 group-hover:text-brand-blue dark:group-hover:text-brand-orange transition-colors">
+                      {item.title}
+                    </h3>
+                    <p className="text-slate-500 dark:text-slate-400 text-xs leading-relaxed line-clamp-2">
+                      {item.desc}
+                    </p>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Lightbox Modal Overlay */}
@@ -192,17 +211,18 @@ export default function Gallery() {
                 <X className="w-5 h-5" />
               </button>
 
-              <div className={`w-full aspect-[16/9] bg-gradient-to-tr ${selectedImage.color} flex items-center justify-center p-8`}>
+              <div className={`w-full aspect-[16/9] bg-gradient-to-tr ${selectedImage.color || categoryColors[selectedImage.category] || "from-slate-500/20 to-slate-500/5 dark:from-slate-950 dark:to-slate-900"} flex items-center justify-center p-8`}>
                 {selectedImage.image ? (
                   <Image 
                     src={selectedImage.image} 
                     alt={selectedImage.title} 
                     width={800}
                     height={450}
+                    unoptimized={selectedImage.image.startsWith("data:")}
                     className="max-h-full max-w-full object-contain p-4 bg-white dark:bg-slate-950 rounded-2xl border border-slate-100 dark:border-slate-800/85" 
                   />
                 ) : (
-                  <selectedImage.icon className="w-20 h-20 text-brand-blue/30 dark:text-brand-orange/40" />
+                  <Shield className="w-20 h-20 text-brand-blue/30 dark:text-brand-orange/40" />
                 )}
               </div>
 

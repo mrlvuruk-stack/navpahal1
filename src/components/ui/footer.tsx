@@ -52,11 +52,11 @@ export default function Footer() {
         <div className="lg:col-span-4 space-y-6">
           <Link href="/" className="flex items-center group py-1">
             <Image 
-              src="/images/logo.png" 
+              src="/images/navpahal-logo-main.png" 
               alt="NavPahal Logo" 
               width={200}
               height={96}
-              className="h-20 md:h-24 w-auto rounded-2xl object-contain bg-white p-2"
+              className="h-20 md:h-24 w-auto object-contain"
             />
           </Link>
           

@@ -1,17 +1,4 @@
-// Define the local database file path inside the workspace for fallback persistence
-const DB_FILE = "data/db.json";
-
-// Conditionally require fs and path only when running in Node.js environment (local fallback)
-let fs: any = null;
-let path: any = null;
-if (typeof process !== "undefined" && typeof window === "undefined" && !(process.env as any).DB) {
-  try {
-    fs = require("fs");
-    path = require("path");
-  } catch (e) {
-    // Modules not available in Edge environment
-  }
-}
+import { supabase } from "./supabase";
 
 // Structure interfaces matching the user and PDF specifications
 export interface VolunteerApplication {
@@ -118,74 +105,28 @@ export interface BlogPost {
   createdAt: string;
 }
 
+export interface GalleryItem {
+  id: string;
+  title: string;
+  category: string;
+  desc: string;
+  color?: string;
+  image: string;
+  createdAt: string;
+}
+
+export interface Resource {
+  id: string;
+  title: string;
+  category: string;
+  fileSize: string;
+  downloads: number;
+  desc: string;
+  createdAt?: string;
+}
 
 // Initial default data for local/fresh setups
 const defaultData = {
-  applications: [] as VolunteerApplication[],
-
-  volunteers: [] as Volunteer[],
-
-  inquiries: [] as ContactRequest[],
-
-  events: [
-    {
-      id: "evt-1",
-      title: "Golden Hour Responder Training",
-      slug: "golden-hour-responder-training",
-      description: "Learn hands-on CPR, severe bleeding control using tourniquets, and emergency recovery positions. Taught by certified medical first responders.",
-      eventType: "Workshop",
-      eventDate: "",
-      startTime: "10:00 AM",
-      endTime: "02:00 PM",
-      venue: "Abhay Prashal Auditorium, Race Course Road",
-      city: "Indore",
-      organizer: "NavPahal Rescue Wing",
-      bannerImage: "/images/bleeding-clinic.jpg",
-      maxParticipants: 100,
-      registeredCount: 0,
-      status: "Upcoming",
-      createdAt: "2026-05-25T08:00:00Z",
-    },
-    {
-      id: "evt-2",
-      title: "Youth Road Safety Action Forum",
-      slug: "youth-road-safety-action",
-      description: "An interactive seminar focusing on defensive driving, understanding road traffic signs, and immediate responder protocols for road crash sites.",
-      eventType: "College Session",
-      eventDate: "",
-      startTime: "11:00 AM",
-      endTime: "01:30 PM",
-      venue: "DAVV Auditorium, Nalanda Campus",
-      city: "Indore",
-      organizer: "NavPahal Outreach Team",
-      bannerImage: "/images/university-seminar.jpg",
-      maxParticipants: 150,
-      registeredCount: 0,
-      status: "Upcoming",
-      createdAt: "2026-05-28T09:00:00Z",
-    },
-    {
-      id: "evt-3",
-      title: "Home Hazard & Fire Safety Workshop",
-      slug: "home-fire-safety-workshop",
-      description: "Practical seminar for home safety, electrical fire prevention, LPG leak response, and evacuation planning. Ideal for families and RWA members.",
-      eventType: "Community Session",
-      eventDate: "2026-05-12",
-      startTime: "04:00 PM",
-      endTime: "06:00 PM",
-      venue: "Community Center, Shalimar Township",
-      city: "Indore",
-      organizer: "NavPahal Safety Wing",
-      bannerImage: "/images/fire-safety.jpg",
-      maxParticipants: 80,
-      registeredCount: 0,
-      status: "Completed",
-      createdAt: "2026-04-10T10:00:05Z",
-    }
-  ] as Event[],
-
-  registrations: [] as EventRegistration[],
-
   stats: [
     { id: "stat-1", name: "Citizens Reached", value: 0, suffix: "", iconName: "Users" },
     { id: "stat-2", name: "Sessions Conducted", value: 0, suffix: "", iconName: "Presentation" },
@@ -223,6 +164,63 @@ const defaultData = {
     }
   ] as User[],
 
+  events: [
+    {
+      id: "evt-1",
+      title: "Golden Hour Responder Training",
+      slug: "golden-hour-responder-training",
+      description: "Learn hands-on CPR, severe bleeding control using tourniquets, and emergency recovery positions. Taught by certified medical first responders.",
+      eventType: "Workshop",
+      eventDate: "2026-07-15",
+      startTime: "10:00 AM",
+      endTime: "02:00 PM",
+      venue: "Abhay Prashal Auditorium, Race Course Road",
+      city: "Indore",
+      organizer: "NavPahal Rescue Wing",
+      bannerImage: "/images/bleeding-clinic.jpg",
+      maxParticipants: 100,
+      registeredCount: 0,
+      status: "Upcoming",
+      createdAt: "2026-05-25T08:00:00Z",
+    },
+    {
+      id: "evt-2",
+      title: "Youth Road Safety Action Forum",
+      slug: "youth-road-safety-action",
+      description: "An interactive seminar focusing on defensive driving, understanding road traffic signs, and immediate responder protocols for road crash sites.",
+      eventType: "College Session",
+      eventDate: "2026-07-22",
+      startTime: "11:00 AM",
+      endTime: "01:30 PM",
+      venue: "DAVV Auditorium, Nalanda Campus",
+      city: "Indore",
+      organizer: "NavPahal Outreach Team",
+      bannerImage: "/images/university-seminar.jpg",
+      maxParticipants: 150,
+      registeredCount: 0,
+      status: "Upcoming",
+      createdAt: "2026-05-28T09:00:00Z",
+    },
+    {
+      id: "evt-3",
+      title: "Home Hazard & Fire Safety Workshop",
+      slug: "home-fire-safety-workshop",
+      description: "Practical seminar for home safety, electrical fire prevention, LPG leak response, and evacuation planning. Ideal for families and RWA members.",
+      eventType: "Community Session",
+      eventDate: "2026-05-12",
+      startTime: "04:00 PM",
+      endTime: "06:00 PM",
+      venue: "Community Center, Shalimar Township",
+      city: "Indore",
+      organizer: "NavPahal Safety Wing",
+      bannerImage: "/images/fire-safety.jpg",
+      maxParticipants: 80,
+      registeredCount: 0,
+      status: "Completed",
+      createdAt: "2026-04-10T10:00:05Z",
+    }
+  ] as Event[],
+
   blogPosts: [
     {
       id: "post-1",
@@ -243,7 +241,7 @@ const defaultData = {
       slug: "saving-lives-in-noida-sector-15",
       category: "Community Stories",
       excerpt: "How a resident deployed CPR training basics learned in our workshop to save a neighbor experiencing sudden cardiac arrest.",
-      content: "Last month, NavPahal conducted a weekend Community Safety Session for the Resident Welfare Association (RWA) of Sector 15, Noida. Over 60 residents joined, practicing chest compressions on manikins and learning regulator checks for LPG tanks. Two weeks later, this training was put to the test.\n\nMr. K. R. Sharma, a 67-year-old resident, collapsed in the society park during a morning walk. Witnessing this, Mr. Sameer Verma, who had attended our safety workshop, immediately verified responsiveness, instructed bystanders to dial emergency helpline 112, and started high-quality chest compressions.\n\nBy maintaining compressions for nearly 8 minutes until the ambulance arrived, Sameer kept Mr. Sharma's brain cells oxygenated. Today, Mr. Sharma has made a full recovery. This incident proves that community training is not just educational—it is directly life-saving.",
+      content: "Last month, NavPahal conducted a weekend Community Safety Session for the Resident Welfare Association (RWA) of Sector 15, Noida. Over 60 residents joined, practicing chest compressions on manikins and learning regulator checks for LPG tanks. Two weeks later, this training was put to the test.\n\nMr. K. R. Sharma, a 67-year-old resident, collapsed in the society park during a morning walk. Witnessing this, Mr. Sameer Verma, who had averaged our safety workshop, immediately verified responsiveness, instructed bystanders to dial emergency helpline 112, and started high-quality chest compressions.\n\nBy maintaining compressions for nearly 8 minutes until the ambulance arrived, Sameer kept Mr. Sharma's brain cells oxygenated. Today, Mr. Sharma has made a full recovery. This incident proves that community training is not just educational—it is directly life-saving.",
       featuredImage: "/images/logo.png",
       status: "Published",
       authorId: "usr-nidhi",
@@ -276,104 +274,203 @@ const defaultData = {
       publishedAt: "2026-05-10T14:00:00Z",
       createdAt: "2026-05-10T14:00:00Z"
     }
-  ] as BlogPost[]
+  ] as BlogPost[],
+
+  gallery: [
+    {
+      id: "g-1",
+      title: "CPR Hands-on Practice with Manikins",
+      category: "Workshops",
+      desc: "Bystanders practicing correct hand placement, rhythm, and compression depth on CPR manikins under coordinator oversight at Vijay Nagar, Indore.",
+      image: "/images/cpr-training.jpg",
+      createdAt: "2026-06-01T00:00:00Z"
+    },
+    {
+      id: "g-2",
+      title: "First Aid Training in High Schools",
+      category: "Schools",
+      desc: "Students practicing hands-on CPR drills on adult-sized manikins under instructor supervision.",
+      image: "/images/school-training.jpg",
+      createdAt: "2026-06-01T00:00:00Z"
+    },
+    {
+      id: "g-3",
+      title: "NavPahal Bystander Campaign Launch",
+      category: "Campaigns",
+      desc: "NavPahal launched the Bystander Campaign to empower everyday citizens with the knowledge and confidence to act during medical emergencies in Indore and Bhopal.",
+      image: "/images/bystander-launch.jpg",
+      createdAt: "2026-06-01T00:00:00Z"
+    },
+    {
+      id: "g-4",
+      title: "University Trauma Seminar",
+      category: "Colleges",
+      desc: "University students and NCC/NSS cadets attending a trauma response and first aid seminar in Indore.",
+      image: "/images/university-seminar.jpg",
+      createdAt: "2026-06-01T00:00:00Z"
+    },
+    {
+      id: "g-5",
+      title: "Community Safety Drill",
+      category: "Community",
+      desc: "Residents practicing hands-on stretcher carry, wound bandaging, and community evacuation routes during a residential safety drill in Indore.",
+      image: "/images/community-drill.jpg",
+      createdAt: "2026-06-01T00:00:00Z"
+    },
+    {
+      id: "g-6",
+      title: "Bleeding Control Clinic",
+      category: "Workshops",
+      desc: "Hands-on tourniquet and gauze packing training conducted by certified medical first responders.",
+      image: "/images/bleeding-clinic.jpg",
+      createdAt: "2026-06-01T00:00:00Z"
+    },
+    {
+      id: "g-7",
+      title: "RWA Fire Safety & LPG Awareness",
+      category: "Community",
+      desc: "Residents practicing fire extinguisher operations and LPG safety checks during a residential drill in Indore.",
+      image: "/images/fire-safety.jpg",
+      createdAt: "2026-06-01T00:00:00Z"
+    }
+  ] as GalleryItem[],
+
+  resources: [
+    {
+      id: "res-1",
+      title: "Bystander CPR Quick Reference Card",
+      category: "First Aid",
+      fileSize: "1.2 MB",
+      downloads: 3410,
+      desc: "Compact pocket-sized card detailing compressions, breathing ratios, and hand placements for adult and pediatric emergency resuscitation."
+    },
+    {
+      id: "res-2",
+      title: "Good Samaritan Law & Crash Triage Guide",
+      category: "Road Safety",
+      fileSize: "2.4 MB",
+      downloads: 1890,
+      desc: "Understand your legal rights when helping traffic accident casualties in India, alongside basic secure scene protocols."
+    },
+    {
+      id: "res-3",
+      title: "Household Fire & LPG Safety Checklist",
+      category: "Home Safety",
+      fileSize: "980 KB",
+      downloads: 2540,
+      desc: "Practical audit sheet for home safety, checking fire exits, electrical loads, gas regulators, and domestic preparedness."
+    },
+    {
+      id: "res-4",
+      title: "Emergency Contacts Directory (Delhi-NCR)",
+      category: "Emergency Contacts",
+      fileSize: "750 KB",
+      downloads: 4120,
+      desc: "Consolidated directory containing emergency numbers, major public trauma centers, and district-level fire and ambulance channels."
+    }
+  ] as Resource[]
 };
 
-// Helper to check for Cloudflare D1 binding
-function getD1Binding() {
-  if (typeof process !== "undefined" && (process.env as any).DB) {
-    return (process.env as any).DB;
-  }
-  if (typeof globalThis !== "undefined" && (globalThis as any).DB) {
-    return (globalThis as any).DB;
-  }
-  return null;
-}
-
-// ----------------------------------------------------
-// LOCAL JSON FILE ADAPTER (persisted locally)
-// ----------------------------------------------------
-function readLocalDb() {
+let bootstrapped = false;
+async function ensureBootstrapped() {
+  if (bootstrapped) return;
   try {
-    const resolvedDbFile = path.resolve(process.cwd(), DB_FILE);
-    const dir = path.dirname(resolvedDbFile);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    if (!fs.existsSync(resolvedDbFile)) {
-      fs.writeFileSync(resolvedDbFile, JSON.stringify(defaultData, null, 2), "utf-8");
-      return defaultData;
-    }
-    const content = fs.readFileSync(resolvedDbFile, "utf-8");
-    return JSON.parse(content);
-  } catch (error) {
-    console.error("Error reading database file, using fallback:", error);
-    return defaultData;
-  }
-}
+    const { count, error } = await supabase
+      .from("impact_stats")
+      .select("*", { count: "exact", head: true });
 
-function writeLocalDb(data: typeof defaultData) {
-  try {
-    const resolvedDbFile = path.resolve(process.cwd(), DB_FILE);
-    const dir = path.dirname(resolvedDbFile);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    fs.writeFileSync(resolvedDbFile, JSON.stringify(data, null, 2), "utf-8");
-    return true;
-  } catch (error) {
-    console.error("Error writing to database file:", error);
-    return false;
-  }
-}
-
-// ----------------------------------------------------
-// CLOUDFLARE D1 ADAPTER (SQLite operations)
-// ----------------------------------------------------
-async function initializeD1(d1: any) {
-  // Check if D1 contains any tables. If fresh, bootstrap stats and default events
-  try {
-    const checkTable = await d1.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='impact_stats'").first();
-    if (!checkTable) {
-      // D1 schema not run yet. Run the schema migrations if schema exists or skip.
-      console.warn("D1 table 'impact_stats' does not exist. Please run schema.sql using wrangler.");
+    if (error) {
+      console.warn("Bootstrap skipped: Database tables might not exist yet. Please run schema.sql:", error.message);
       return;
     }
 
-    const statsCount = await d1.prepare("SELECT COUNT(*) as count FROM impact_stats").first("count");
-    if (statsCount === 0) {
-      // Insert default stats
-      for (const stat of defaultData.stats) {
-        await d1.prepare("INSERT INTO impact_stats (id, name, value, suffix, iconName) VALUES (?, ?, ?, ?, ?)")
-          .bind(stat.id, stat.name, stat.value, stat.suffix, stat.iconName)
-          .run();
-      }
-      // Insert default events
-      for (const evt of defaultData.events) {
-        await d1.prepare("INSERT INTO events (id, title, slug, description, eventType, eventDate, startTime, endTime, venue, city, organizer, bannerImage, maxParticipants, registeredCount, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-          .bind(evt.id, evt.title, evt.slug, evt.description, evt.eventType, evt.eventDate, evt.startTime, evt.endTime, evt.venue, evt.city, evt.organizer, evt.bannerImage, evt.maxParticipants, evt.registeredCount, evt.status)
-          .run();
-      }
-      // Insert default users
-      for (const usr of defaultData.users) {
-        await d1.prepare("INSERT INTO users (id, name, email, role, profile_image) VALUES (?, ?, ?, ?, ?)")
-          .bind(usr.id, usr.name, usr.email, usr.role, usr.profileImage)
-          .run();
-      }
-      // Insert default blog posts
-      for (const post of defaultData.blogPosts) {
-        await d1.prepare("INSERT INTO blog_posts (id, title, slug, excerpt, content, featured_image, status, author_id, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-          .bind(post.id, post.title, post.slug, post.excerpt, post.content, post.featuredImage, post.status, post.authorId, post.publishedAt)
-          .run();
-      }
+    if (count === 0) {
+      console.log("Supabase tables found empty. Seeding initial data...");
+
+      // Seed stats
+      const statsSeed = defaultData.stats.map(s => ({
+        id: s.id,
+        name: s.name,
+        value: s.value,
+        suffix: s.suffix || "",
+        iconname: s.iconName || ""
+      }));
+      await supabase.from("impact_stats").insert(statsSeed);
+
+      // Seed users
+      const usersSeed = defaultData.users.map(u => ({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        profile_image: u.profileImage
+      }));
+      await supabase.from("users").insert(usersSeed);
+
+      // Seed events
+      const eventsSeed = defaultData.events.map(e => ({
+        id: e.id,
+        title: e.title,
+        slug: e.slug,
+        description: e.description,
+        eventtype: e.eventType,
+        eventdate: e.eventDate,
+        starttime: e.startTime,
+        endtime: e.endTime,
+        venue: e.venue,
+        city: e.city,
+        organizer: e.organizer,
+        bannerimage: e.bannerImage,
+        maxparticipants: e.maxParticipants,
+        registeredcount: e.registeredCount,
+        status: e.status
+      }));
+      await supabase.from("events").insert(eventsSeed);
+
+      // Seed blog posts
+      const blogSeed = defaultData.blogPosts.map(bp => ({
+        id: bp.id,
+        title: bp.title,
+        slug: bp.slug,
+        category: bp.category || "Editorials",
+        excerpt: bp.excerpt || "",
+        content: bp.content,
+        featured_image: bp.featuredImage,
+        status: bp.status,
+        author_id: bp.authorId,
+        published_at: bp.publishedAt || new Date().toISOString()
+      }));
+      await supabase.from("blog_posts").insert(blogSeed);
+
+      // Seed gallery
+      const gallerySeed = defaultData.gallery.map(g => ({
+        id: g.id,
+        title: g.title,
+        category: g.category,
+        desc: g.desc || "",
+        image: g.image,
+        created_at: g.createdAt
+      }));
+      await supabase.from("gallery").insert(gallerySeed);
+
+      // Seed resources
+      const resourcesSeed = defaultData.resources.map(r => ({
+        id: r.id,
+        title: r.title,
+        category: r.category,
+        file_size: r.fileSize,
+        downloads: r.downloads,
+        desc: r.desc
+      }));
+      await supabase.from("resources").insert(resourcesSeed);
+
+      console.log("Supabase successfully populated with seed data.");
     }
-  } catch (e) {
-    console.error("Failed to check/bootstrap Cloudflare D1:", e);
+    bootstrapped = true;
+  } catch (err) {
+    console.error("Bootstrap database failure:", err);
   }
 }
-
-// Global variable to track if D1 is bootstrapped
-let d1Initialized = false;
 
 // ----------------------------------------------------
 // UNIFIED DATABASE ADAPTER EXPORTS (Asynchronous APIs)
@@ -381,628 +478,721 @@ let d1Initialized = false;
 export const db = {
   // Volunteer Applications
   getApplications: async (): Promise<VolunteerApplication[]> => {
-    const d1 = getD1Binding();
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      const { results } = await d1.prepare("SELECT * FROM volunteers ORDER BY created_at DESC").all();
-      return results.map((r: any) => ({
-        id: r.id,
-        fullName: r.fullName,
-        email: r.email,
-        phone: r.phone,
-        city: r.city,
-        age: r.age,
-        occupation: r.occupation,
-        skills: r.skills,
-        motivation: r.motivation,
-        availability: r.availability,
-        status: r.status as any,
-        submittedAt: r.created_at,
-      }));
-    } else {
-      return readLocalDb().applications;
+    await ensureBootstrapped();
+    const { data, error } = await supabase
+      .from("volunteers")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("getApplications error:", error);
+      return [];
     }
+
+    return data.map((r: any) => ({
+      id: r.id,
+      fullName: r.fullname,
+      email: r.email,
+      phone: r.phone,
+      city: r.city,
+      age: r.age,
+      occupation: r.occupation,
+      skills: r.skills,
+      motivation: r.motivation,
+      availability: r.availability,
+      status: r.status as any,
+      submittedAt: r.created_at,
+    }));
   },
 
   addApplication: async (app: Omit<VolunteerApplication, "id" | "status" | "submittedAt">): Promise<VolunteerApplication> => {
-    const d1 = getD1Binding();
+    await ensureBootstrapped();
     const id = `app-${Date.now()}`;
-    const submittedAt = new Date().toISOString();
     
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      await d1.prepare("INSERT INTO volunteers (id, fullName, email, phone, city, age, occupation, skills, motivation, availability, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', ?)")
-        .bind(id, app.fullName, app.email, app.phone, app.city, app.age, app.occupation, app.skills, app.motivation, app.availability, submittedAt)
-        .run();
-      return {
-        ...app,
+    const { data, error } = await supabase
+      .from("volunteers")
+      .insert({
         id,
-        status: "Pending",
-        submittedAt,
-      };
-    } else {
-      const data = readLocalDb();
-      const newApp: VolunteerApplication = {
-        ...app,
-        id,
-        status: "Pending",
-        submittedAt,
-      };
-      data.applications.unshift(newApp);
-      writeLocalDb(data);
-      return newApp;
-    }
+        fullname: app.fullName,
+        email: app.email,
+        phone: app.phone,
+        city: app.city,
+        age: app.age,
+        occupation: app.occupation,
+        skills: app.skills,
+        motivation: app.motivation,
+        availability: app.availability,
+        status: 'Pending'
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    return {
+      ...app,
+      id,
+      status: "Pending",
+      submittedAt: data.created_at,
+    };
   },
 
   updateApplicationStatus: async (id: string, status: "Approved" | "Rejected"): Promise<boolean> => {
-    const d1 = getD1Binding();
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      
-      // Update status in volunteers table
-      const info = await d1.prepare("UPDATE volunteers SET status = ? WHERE id = ?").bind(status, id).run();
-      if (!info.success) return false;
+    await ensureBootstrapped();
+    
+    const { error } = await supabase
+      .from("volunteers")
+      .update({ status })
+      .eq("id", id);
 
-      // If approved, update registered count in stats
-      if (status === "Approved") {
-        await d1.prepare("UPDATE impact_stats SET value = value + 1 WHERE id = 'stat-3'").run();
-      }
-      return true;
-    } else {
-      const data = readLocalDb();
-      const appIndex = data.applications.findIndex((a: VolunteerApplication) => a.id === id);
-      if (appIndex === -1) return false;
-
-      data.applications[appIndex].status = status;
-
-      if (status === "Approved") {
-        const app = data.applications[appIndex];
-        const volExists = data.volunteers.some((v: Volunteer) => v.email === app.email);
-        if (!volExists) {
-          const newVol: Volunteer = {
-            id: `vol-${Date.now()}`,
-            fullName: app.fullName,
-            email: app.email,
-            phone: app.phone,
-            city: app.city,
-            occupation: app.occupation,
-            skills: app.skills,
-            availability: app.availability,
-            joinedDate: new Date().toISOString().split("T")[0],
-            status: "Active",
-          };
-          data.volunteers.unshift(newVol);
-
-          const volStat = data.stats.find((s: ImpactStat) => s.id === "stat-3");
-          if (volStat) volStat.value += 1;
-        }
-      }
-
-      writeLocalDb(data);
-      return true;
+    if (error) {
+      console.error("updateApplicationStatus error:", error);
+      return false;
     }
+
+    // If approved, update volunteers registered count in stats (stat-3)
+    if (status === "Approved") {
+      const { data: statData } = await supabase
+        .from("impact_stats")
+        .select("value")
+        .eq("id", "stat-3")
+        .single();
+        
+      const currentValue = statData ? statData.value : 0;
+      await supabase
+        .from("impact_stats")
+        .update({ value: currentValue + 1 })
+        .eq("id", "stat-3");
+    }
+
+    return true;
   },
 
   deleteApplication: async (id: string): Promise<boolean> => {
-    const d1 = getD1Binding();
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      const info = await d1.prepare("DELETE FROM volunteers WHERE id = ?").bind(id).run();
-      return info.success;
-    } else {
-      const data = readLocalDb();
-      const lengthBefore = data.applications.length;
-      data.applications = data.applications.filter((a: VolunteerApplication) => a.id !== id);
-      writeLocalDb(data);
-      return data.applications.length < lengthBefore;
-    }
+    await ensureBootstrapped();
+    const { error } = await supabase
+      .from("volunteers")
+      .delete()
+      .eq("id", id);
+      
+    return !error;
   },
 
-  // Volunteers
+  // Volunteers (only approved list)
   getVolunteers: async (): Promise<Volunteer[]> => {
-    const d1 = getD1Binding();
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      const { results } = await d1.prepare("SELECT * FROM volunteers WHERE status = 'Approved' ORDER BY created_at DESC").all();
-      return results.map((r: any) => ({
-        id: `vol-${r.id.split("-")[1] || r.id}`,
-        fullName: r.fullName,
-        email: r.email,
-        phone: r.phone,
-        city: r.city,
-        occupation: r.occupation,
-        skills: r.skills,
-        availability: r.availability,
-        joinedDate: r.created_at.split("T")[0],
-        status: "Active",
-      }));
-    } else {
-      return readLocalDb().volunteers;
+    await ensureBootstrapped();
+    const { data, error } = await supabase
+      .from("volunteers")
+      .select("*")
+      .eq("status", "Approved")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("getVolunteers error:", error);
+      return [];
     }
+
+    return data.map((r: any) => ({
+      id: `vol-${r.id.split("-")[1] || r.id}`,
+      fullName: r.fullname,
+      email: r.email,
+      phone: r.phone,
+      city: r.city,
+      occupation: r.occupation,
+      skills: r.skills,
+      availability: r.availability,
+      joinedDate: r.created_at ? r.created_at.split("T")[0] : new Date().toISOString().split("T")[0],
+      status: "Active",
+    }));
   },
 
   // Contact Inquiries & Partnership Requests
   getInquiries: async (): Promise<ContactRequest[]> => {
-    const d1 = getD1Binding();
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      const { results } = await d1.prepare("SELECT * FROM contact_messages ORDER BY created_at DESC").all();
-      return results.map((r: any) => ({
-        id: r.id,
-        name: r.name,
-        email: r.email,
-        phone: r.phone,
-        organization: r.organization,
-        message: r.message,
-        inquiryType: r.inquiryType as any,
-        status: r.status as any,
-        submittedAt: r.created_at,
-      }));
-    } else {
-      return readLocalDb().inquiries;
+    await ensureBootstrapped();
+    const { data, error } = await supabase
+      .from("contact_messages")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("getInquiries error:", error);
+      return [];
     }
+
+    return data.map((r: any) => ({
+      id: r.id,
+      name: r.name,
+      email: r.email,
+      phone: r.phone,
+      organization: r.organization,
+      message: r.message,
+      inquiryType: r.inquirytype as any,
+      status: r.status as any,
+      submittedAt: r.created_at,
+    }));
   },
 
   addInquiry: async (inq: Omit<ContactRequest, "id" | "status" | "submittedAt">): Promise<ContactRequest> => {
-    const d1 = getD1Binding();
+    await ensureBootstrapped();
     const id = `inq-${Date.now()}`;
-    const submittedAt = new Date().toISOString();
 
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      await d1.prepare("INSERT INTO contact_messages (id, name, email, phone, organization, message, inquiryType, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'Unread', ?)")
-        .bind(id, inq.name, inq.email, inq.phone, inq.organization || "Individual", inq.message, inq.inquiryType, submittedAt)
-        .run();
-      return {
-        ...inq,
+    const { data, error } = await supabase
+      .from("contact_messages")
+      .insert({
         id,
+        name: inq.name,
+        email: inq.email,
+        phone: inq.phone,
+        organization: inq.organization || "",
+        message: inq.message,
+        inquirytype: inq.inquiryType || "General",
         status: "Unread",
-        submittedAt,
-      };
-    } else {
-      const data = readLocalDb();
-      const newInq: ContactRequest = {
-        ...inq,
-        id,
-        status: "Unread",
-        submittedAt,
-      };
-      data.inquiries.unshift(newInq);
-      writeLocalDb(data);
-      return newInq;
-    }
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    return {
+      ...inq,
+      id,
+      status: "Unread",
+      submittedAt: data.created_at,
+    };
   },
 
   updateInquiryStatus: async (id: string, status: "Read" | "Resolved"): Promise<boolean> => {
-    const d1 = getD1Binding();
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      const info = await d1.prepare("UPDATE contact_messages SET status = ? WHERE id = ?").bind(status, id).run();
-      return info.success;
-    } else {
-      const data = readLocalDb();
-      const inqIndex = data.inquiries.findIndex((i: ContactRequest) => i.id === id);
-      if (inqIndex === -1) return false;
-      data.inquiries[inqIndex].status = status;
-      writeLocalDb(data);
-      return true;
-    }
+    await ensureBootstrapped();
+    const { error } = await supabase
+      .from("contact_messages")
+      .update({ status })
+      .eq("id", id);
+      
+    return !error;
   },
 
   // Events
   getEvents: async (): Promise<Event[]> => {
-    const d1 = getD1Binding();
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      const { results } = await d1.prepare("SELECT * FROM events ORDER BY eventDate DESC").all();
-      return results.map((r: any) => ({
-        id: r.id,
-        title: r.title,
-        slug: r.slug,
-        description: r.description,
-        eventType: r.eventType as any,
-        eventDate: r.eventDate,
-        startTime: r.startTime,
-        endTime: r.endTime,
-        venue: r.venue,
-        city: r.city,
-        organizer: r.organizer,
-        bannerImage: r.bannerImage || "/images/logo.png",
-        maxParticipants: r.maxParticipants,
-        registeredCount: r.registeredCount,
-        status: r.status as any,
-        createdAt: r.created_at,
-      }));
-    } else {
-      return readLocalDb().events;
+    await ensureBootstrapped();
+    const { data, error } = await supabase
+      .from("events")
+      .select("*")
+      .order("eventdate", { ascending: false });
+
+    if (error) {
+      console.error("getEvents error:", error);
+      return [];
     }
+
+    return data.map((r: any) => ({
+      id: r.id,
+      title: r.title,
+      slug: r.slug,
+      description: r.description,
+      eventType: r.eventtype as any,
+      eventDate: r.eventdate,
+      startTime: r.starttime,
+      endTime: r.endtime,
+      venue: r.venue,
+      city: r.city,
+      organizer: r.organizer,
+      bannerImage: r.bannerimage || "/images/logo.png",
+      maxParticipants: r.maxparticipants,
+      registeredCount: r.registeredcount,
+      status: r.status as any,
+      createdAt: r.created_at,
+    }));
   },
 
   addEvent: async (event: Omit<Event, "id" | "registeredCount" | "createdAt" | "status">): Promise<Event> => {
-    const d1 = getD1Binding();
+    await ensureBootstrapped();
     const id = `evt-${Date.now()}`;
-    const createdAt = new Date().toISOString();
+    
+    const { data, error } = await supabase
+      .from("events")
+      .insert({
+        id,
+        title: event.title,
+        slug: event.slug,
+        description: event.description,
+        eventtype: event.eventType || "Workshop",
+        eventdate: event.eventDate,
+        starttime: event.startTime || "",
+        endtime: event.endTime || "",
+        venue: event.venue || "",
+        city: event.city || "",
+        organizer: event.organizer || "",
+        bannerimage: event.bannerImage || "",
+        maxparticipants: event.maxParticipants || 100,
+        registeredcount: 0,
+        status: "Upcoming",
+      })
+      .select()
+      .single();
 
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      await d1.prepare("INSERT INTO events (id, title, slug, description, eventType, eventDate, startTime, endTime, venue, city, organizer, bannerImage, maxParticipants, registeredCount, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'Upcoming', ?)")
-        .bind(id, event.title, event.slug, event.description, event.eventType, event.eventDate, event.startTime, event.endTime, event.venue, event.city, event.organizer, event.bannerImage || "/images/logo.png", event.maxParticipants, createdAt)
-        .run();
-      return {
-        ...event,
-        id,
-        registeredCount: 0,
-        status: "Upcoming",
-        createdAt,
-      };
-    } else {
-      const data = readLocalDb();
-      const newEvent: Event = {
-        ...event,
-        id,
-        registeredCount: 0,
-        status: "Upcoming",
-        createdAt,
-      };
-      data.events.unshift(newEvent);
-      writeLocalDb(data);
-      return newEvent;
-    }
+    if (error) throw error;
+
+    return {
+      ...event,
+      id,
+      registeredCount: 0,
+      status: "Upcoming",
+      createdAt: data.created_at,
+    };
   },
 
   registerForEvent: async (reg: Omit<EventRegistration, "id" | "registeredAt">): Promise<EventRegistration> => {
-    const d1 = getD1Binding();
+    await ensureBootstrapped();
     const id = `reg-${Date.now()}`;
-    const registeredAt = new Date().toISOString();
-
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      
-      // Check for duplicate registration
-      const existing = await d1.prepare("SELECT id FROM event_registrations WHERE eventId = ? AND LOWER(email) = LOWER(?)")
-        .bind(reg.eventId, reg.email)
-        .first();
-      
-      if (existing) {
-        throw new Error("DuplicateRegistration");
-      }
-
-      // Get Event Details
-      const event = await d1.prepare("SELECT title FROM events WHERE id = ?").bind(reg.eventId).first();
-      const eventTitle = event ? event.title : "Emergency Awareness Workshop";
-
-      // Insert registration
-      await d1.prepare("INSERT INTO event_registrations (id, eventId, fullName, email, phone, organization, registeredAt) VALUES (?, ?, ?, ?, ?, ?, ?)")
-        .bind(id, reg.eventId, reg.fullName, reg.email, reg.phone, reg.organization || "Individual", registeredAt)
-        .run();
-
-      // Increment count on event
-      await d1.prepare("UPDATE events SET registeredCount = registeredCount + 1 WHERE id = ?").bind(reg.eventId).run();
-
-      // Increment dynamic stats for citizens reached
-      await d1.prepare("UPDATE impact_stats SET value = value + 1 WHERE id = 'stat-1'").run();
-
-      return {
-        ...reg,
+    
+    const { data, error } = await supabase
+      .from("event_registrations")
+      .insert({
         id,
-        eventTitle,
-        registeredAt,
-      };
-    } else {
-      const data = readLocalDb();
+        eventid: reg.eventId,
+        fullname: reg.fullName,
+        email: reg.email,
+        phone: reg.phone,
+        organization: reg.organization || "",
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    // Increment registeredcount on events table
+    const { data: eventData } = await supabase
+      .from("events")
+      .select("registeredcount")
+      .eq("id", reg.eventId)
+      .single();
+
+    const currentCount = eventData ? eventData.registeredcount : 0;
+    await supabase
+      .from("events")
+      .update({ registeredcount: currentCount + 1 })
+      .eq("id", reg.eventId);
+
+    // Update stat-1 (Citizens Reached)
+    const { data: statData } = await supabase
+      .from("impact_stats")
+      .select("value")
+      .eq("id", "stat-1")
+      .single();
       
-      // Check for duplicate registration
-      const existing = data.registrations.some(
-        (r: EventRegistration) =>
-          r.eventId === reg.eventId && r.email.toLowerCase() === reg.email.toLowerCase()
-      );
-      
-      if (existing) {
-        throw new Error("DuplicateRegistration");
-      }
+    const currentStat = statData ? statData.value : 0;
+    await supabase
+      .from("impact_stats")
+      .update({ value: currentStat + 1 })
+      .eq("id", "stat-1");
 
-      // Get Event Details
-      const event = data.events.find((e: Event) => e.id === reg.eventId);
-      const eventTitle = event ? event.title : "Emergency Awareness Workshop";
-
-      const newReg: EventRegistration = {
-        ...reg,
-        id,
-        eventTitle,
-        registeredAt,
-      };
-      data.registrations.unshift(newReg);
-
-      if (event) {
-        event.registeredCount = (event.registeredCount || 0) + 1;
-      }
-      
-      // Update Citizens Reached count
-      const citizenStat = data.stats.find((s: ImpactStat) => s.id === "stat-1");
-      if (citizenStat) citizenStat.value += 1;
-
-      writeLocalDb(data);
-      return newReg;
-    }
+    return {
+      ...reg,
+      id,
+      registeredAt: data.registered_at,
+    };
   },
 
   getRegistrations: async (): Promise<EventRegistration[]> => {
-    const d1 = getD1Binding();
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      
-      const { results } = await d1.prepare(`
-        SELECT er.*, e.title as eventTitle 
-        FROM event_registrations er
-        JOIN events e ON er.eventId = e.id
-        ORDER BY er.registeredAt DESC
-      `).all();
+    await ensureBootstrapped();
+    
+    const { data, error } = await supabase
+      .from("event_registrations")
+      .select(`
+        id,
+        eventid,
+        fullname,
+        email,
+        phone,
+        organization,
+        registered_at,
+        events ( title )
+      `)
+      .order("registered_at", { ascending: false });
 
-      return results.map((r: any) => ({
-        id: r.id,
-        eventId: r.eventId,
-        eventTitle: r.eventTitle,
-        fullName: r.fullName,
-        email: r.email,
-        phone: r.phone,
-        organization: r.organization,
-        registeredAt: r.registeredAt,
-      }));
-    } else {
-      return readLocalDb().registrations;
+    if (error) {
+      console.error("getRegistrations error:", error);
+      return [];
     }
+
+    return data.map((r: any) => ({
+      id: r.id,
+      eventId: r.eventid,
+      eventTitle: r.events ? (r.events as any).title : "Unknown Event",
+      fullName: r.fullname,
+      email: r.email,
+      phone: r.phone,
+      organization: r.organization,
+      registeredAt: r.registered_at,
+    }));
   },
 
   // Stats
   getStats: async (): Promise<ImpactStat[]> => {
-    const d1 = getD1Binding();
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      const { results } = await d1.prepare("SELECT * FROM impact_stats").all();
-      if (results && results.length > 0) {
-        return results.map((r: any) => ({
-          id: r.id,
-          name: r.name,
-          value: Number(r.value),
-          suffix: r.suffix || "",
-          iconName: r.iconName || "Heart",
-        }));
-      }
-      return defaultData.stats;
-    } else {
-      return readLocalDb().stats;
+    await ensureBootstrapped();
+    const { data, error } = await supabase
+      .from("impact_stats")
+      .select("*")
+      .order("id", { ascending: true });
+
+    if (error) {
+      console.error("getStats error:", error);
+      return [];
     }
+
+    return data.map((r: any) => ({
+      id: r.id,
+      name: r.name,
+      value: r.value,
+      suffix: r.suffix || "",
+      iconName: r.iconname || "",
+    }));
   },
 
   updateStats: async (statsToUpdate: { id: string; value: number }[]): Promise<boolean> => {
-    const d1 = getD1Binding();
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      
-      for (const update of statsToUpdate) {
-        await d1.prepare("UPDATE impact_stats SET value = ? WHERE id = ?")
-          .bind(update.value, update.id)
-          .run();
+    await ensureBootstrapped();
+    let success = true;
+    for (const item of statsToUpdate) {
+      const { error } = await supabase
+        .from("impact_stats")
+        .update({ value: item.value })
+        .eq("id", item.id);
+        
+      if (error) {
+        console.error(`updateStats error for id ${item.id}:`, error);
+        success = false;
       }
-      return true;
-    } else {
-      const data = readLocalDb();
-      statsToUpdate.forEach((update) => {
-        const stat = data.stats.find((s: ImpactStat) => s.id === update.id);
-        if (stat) {
-          stat.value = update.value;
-        }
-      });
-      writeLocalDb(data);
-      return true;
     }
+    return success;
   },
 
   // Blog Posts
   getBlogPosts: async (): Promise<BlogPost[]> => {
-    const d1 = getD1Binding();
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      // Join with users to fetch author name and profile
-      const { results } = await d1.prepare(`
-        SELECT bp.*, u.name as authorName, u.profile_image as authorProfileImage
-        FROM blog_posts bp
-        LEFT JOIN users u ON bp.author_id = u.id
-        ORDER BY bp.published_at DESC, bp.created_at DESC
-      `).all();
+    await ensureBootstrapped();
+    
+    const { data, error } = await supabase
+      .from("blog_posts")
+      .select(`
+        id,
+        title,
+        slug,
+        category,
+        excerpt,
+        content,
+        featured_image,
+        status,
+        author_id,
+        published_at,
+        created_at,
+        users ( name )
+      `)
+      .order("published_at", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false });
 
-      return results.map((r: any) => ({
-        id: r.id,
-        title: r.title,
-        slug: r.slug,
-        category: r.category || "Editorials",
-        excerpt: r.excerpt || "",
-        content: r.content,
-        featuredImage: r.featured_image || "/images/logo.png",
-        status: r.status as any,
-        authorId: r.author_id,
-        authorName: r.authorName || "Pradeep Joshi",
-        publishedAt: r.published_at || r.created_at,
-        createdAt: r.created_at,
-      }));
-    } else {
-      const data = readLocalDb();
-      const posts = data.blogPosts || [];
-      // Hydrate author names
-      return posts.map((post: BlogPost) => {
-        const author = (data.users || []).find((u: User) => u.id === post.authorId);
-        return {
-          ...post,
-          authorName: author ? author.name : "Pradeep Joshi",
-        };
-      });
+    if (error) {
+      console.error("getBlogPosts error:", error);
+      return [];
     }
+
+    return data.map((r: any) => ({
+      id: r.id,
+      title: r.title,
+      slug: r.slug,
+      category: r.category || "Editorials",
+      excerpt: r.excerpt || "",
+      content: r.content,
+      featuredImage: r.featured_image || "/images/logo.png",
+      status: r.status as any,
+      authorId: r.author_id,
+      authorName: r.users ? (r.users as any).name : "Pradeep Joshi",
+      publishedAt: r.published_at || r.created_at,
+      createdAt: r.created_at,
+    }));
   },
 
   getBlogPostBySlug: async (slug: string): Promise<BlogPost | null> => {
-    const d1 = getD1Binding();
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      const result = await d1.prepare(`
-        SELECT bp.*, u.name as authorName, u.profile_image as authorProfileImage
-        FROM blog_posts bp
-        LEFT JOIN users u ON bp.author_id = u.id
-        WHERE bp.slug = ?
-      `).bind(slug).first();
+    await ensureBootstrapped();
+    
+    const { data, error } = await supabase
+      .from("blog_posts")
+      .select(`
+        id,
+        title,
+        slug,
+        category,
+        excerpt,
+        content,
+        featured_image,
+        status,
+        author_id,
+        published_at,
+        created_at,
+        users ( name )
+      `)
+      .eq("slug", slug)
+      .maybeSingle();
 
-      if (!result) return null;
-      return {
-        id: result.id,
-        title: result.title,
-        slug: result.slug,
-        category: result.category || "Editorials",
-        excerpt: result.excerpt || "",
-        content: result.content,
-        featuredImage: result.featured_image || "/images/logo.png",
-        status: result.status as any,
-        authorId: result.author_id,
-        authorName: result.authorName || "Pradeep Joshi",
-        publishedAt: result.published_at || result.created_at,
-        createdAt: result.created_at,
-      };
-    } else {
-      const data = readLocalDb();
-      const posts = data.blogPosts || [];
-      const post = posts.find((p: BlogPost) => p.slug === slug);
-      if (!post) return null;
-      const author = (data.users || []).find((u: User) => u.id === post.authorId);
-      return {
-        ...post,
-        authorName: author ? author.name : "Pradeep Joshi",
-      };
+    if (error || !data) {
+      if (error) console.error("getBlogPostBySlug error:", error);
+      return null;
     }
+
+    return {
+      id: data.id,
+      title: data.title,
+      slug: data.slug,
+      category: data.category || "Editorials",
+      excerpt: data.excerpt || "",
+      content: data.content,
+      featuredImage: data.featured_image || "/images/logo.png",
+      status: data.status as any,
+      authorId: data.author_id,
+      authorName: data.users ? (data.users as any).name : "Pradeep Joshi",
+      publishedAt: data.published_at || data.created_at,
+      createdAt: data.created_at,
+    };
   },
 
   addBlogPost: async (post: Omit<BlogPost, "id" | "publishedAt" | "createdAt">): Promise<BlogPost> => {
-    const d1 = getD1Binding();
+    await ensureBootstrapped();
     const id = `post-${Date.now()}`;
-    const createdAt = new Date().toISOString();
-    const publishedAt = post.status === "Published" ? createdAt : "";
+    const publishedAt = post.status === "Published" ? new Date().toISOString() : null;
 
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      await d1.prepare(`
-        INSERT INTO blog_posts (id, title, slug, category, excerpt, content, featured_image, status, author_id, published_at, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).bind(id, post.title, post.slug, post.category || "Editorials", post.excerpt, post.content, post.featuredImage, post.status, post.authorId || "usr-admin", publishedAt, createdAt)
-        .run();
+    const { data, error } = await supabase
+      .from("blog_posts")
+      .insert({
+        id,
+        title: post.title,
+        slug: post.slug,
+        category: post.category || "Editorials",
+        excerpt: post.excerpt || "",
+        content: post.content,
+        featured_image: post.featuredImage || "/images/logo.png",
+        status: post.status || "Draft",
+        author_id: post.authorId || "usr-admin",
+        published_at: publishedAt,
+      })
+      .select()
+      .single();
 
-      return {
-        ...post,
-        id,
-        publishedAt,
-        createdAt,
-      };
-    } else {
-      const data = readLocalDb();
-      if (!data.blogPosts) data.blogPosts = [];
-      const newPost: BlogPost = {
-        ...post,
-        id,
-        publishedAt,
-        createdAt,
-      };
-      data.blogPosts.unshift(newPost);
-      writeLocalDb(data);
-      return newPost;
-    }
+    if (error) throw error;
+
+    return {
+      ...post,
+      id,
+      publishedAt: data.published_at || data.created_at,
+      createdAt: data.created_at,
+    };
   },
 
   updateBlogPost: async (id: string, post: Partial<BlogPost>): Promise<boolean> => {
-    const d1 = getD1Binding();
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      
-      const fieldsToUpdate: string[] = [];
-      const values: any[] = [];
-
-      if (post.title !== undefined) { fieldsToUpdate.push("title = ?"); values.push(post.title); }
-      if (post.slug !== undefined) { fieldsToUpdate.push("slug = ?"); values.push(post.slug); }
-      if (post.category !== undefined) { fieldsToUpdate.push("category = ?"); values.push(post.category); }
-      if (post.excerpt !== undefined) { fieldsToUpdate.push("excerpt = ?"); values.push(post.excerpt); }
-      if (post.content !== undefined) { fieldsToUpdate.push("content = ?"); values.push(post.content); }
-      if (post.featuredImage !== undefined) { fieldsToUpdate.push("featured_image = ?"); values.push(post.featuredImage); }
-      if (post.status !== undefined) { 
-        fieldsToUpdate.push("status = ?"); 
-        values.push(post.status);
-        if (post.status === "Published") {
-          fieldsToUpdate.push("published_at = ?");
-          values.push(new Date().toISOString());
-        }
+    await ensureBootstrapped();
+    
+    const payload: any = {};
+    if (post.title !== undefined) payload.title = post.title;
+    if (post.slug !== undefined) payload.slug = post.slug;
+    if (post.category !== undefined) payload.category = post.category;
+    if (post.excerpt !== undefined) payload.excerpt = post.excerpt;
+    if (post.content !== undefined) payload.content = post.content;
+    if (post.featuredImage !== undefined) payload.featured_image = post.featuredImage;
+    if (post.status !== undefined) {
+      payload.status = post.status;
+      if (post.status === "Published") {
+        payload.published_at = new Date().toISOString();
       }
-      if (post.authorId !== undefined) { fieldsToUpdate.push("author_id = ?"); values.push(post.authorId); }
-
-      if (fieldsToUpdate.length === 0) return true;
-
-      values.push(id);
-      const query = `UPDATE blog_posts SET ${fieldsToUpdate.join(", ")} WHERE id = ?`;
-      const info = await d1.prepare(query).bind(...values).run();
-      return info.success;
-    } else {
-      const data = readLocalDb();
-      if (!data.blogPosts) return false;
-      const index = data.blogPosts.findIndex((p: BlogPost) => p.id === id);
-      if (index === -1) return false;
-
-      const current = data.blogPosts[index];
-      const updated = {
-        ...current,
-        ...post,
-      };
-
-      if (post.status === "Published" && current.status !== "Published") {
-        updated.publishedAt = new Date().toISOString();
-      }
-
-      data.blogPosts[index] = updated;
-      writeLocalDb(data);
-      return true;
     }
+
+    const { error } = await supabase
+      .from("blog_posts")
+      .update(payload)
+      .eq("id", id);
+
+    return !error;
   },
 
   deleteBlogPost: async (id: string): Promise<boolean> => {
-    const d1 = getD1Binding();
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      const info = await d1.prepare("DELETE FROM blog_posts WHERE id = ?").bind(id).run();
-      return info.success;
-    } else {
-      const data = readLocalDb();
-      if (!data.blogPosts) return false;
-      const lenBefore = data.blogPosts.length;
-      data.blogPosts = data.blogPosts.filter((p: BlogPost) => p.id !== id);
-      writeLocalDb(data);
-      return data.blogPosts.length < lenBefore;
-    }
+    await ensureBootstrapped();
+    const { error } = await supabase
+      .from("blog_posts")
+      .delete()
+      .eq("id", id);
+      
+    return !error;
   },
 
+  // Newsletter
   addNewsletterSubscriber: async (email: string): Promise<boolean> => {
-    const d1 = getD1Binding();
-    if (d1) {
-      if (!d1Initialized) { await initializeD1(d1); d1Initialized = true; }
-      try {
-        await d1.prepare("INSERT INTO newsletter_subscribers (email) VALUES (?)").bind(email).run();
-        return true;
-      } catch (err: any) {
-        if (err.message && (err.message.includes("UNIQUE") || err.message.includes("constraint failed"))) {
-          return true; // Already subscribed, return true
-        }
-        throw err;
+    await ensureBootstrapped();
+    const normalizedEmail = email.toLowerCase().trim();
+    
+    const { error } = await supabase
+      .from("newsletter_subscribers")
+      .insert({ email: normalizedEmail });
+
+    if (error) {
+      if (error.code === "23505") {
+        return true; // Already subscribed
       }
-    } else {
-      const data = readLocalDb();
-      if (!data.subscribers) data.subscribers = [];
-      const normalizedEmail = email.toLowerCase().trim();
-      if (!data.subscribers.includes(normalizedEmail)) {
-        data.subscribers.push(normalizedEmail);
-        writeLocalDb(data);
-      }
-      return true;
+      console.error("addNewsletterSubscriber error:", error);
+      throw error;
     }
+    
+    return true;
+  },
+
+  // Gallery Items
+  getGalleryItems: async (): Promise<GalleryItem[]> => {
+    await ensureBootstrapped();
+    const { data, error } = await supabase
+      .from("gallery")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("getGalleryItems error:", error);
+      return [];
+    }
+
+    return data.map((r: any) => ({
+      id: r.id,
+      title: r.title,
+      category: r.category,
+      desc: r.desc || "",
+      image: r.image,
+      createdAt: r.created_at
+    }));
+  },
+
+  addGalleryItem: async (item: Omit<GalleryItem, "id" | "createdAt">): Promise<GalleryItem> => {
+    await ensureBootstrapped();
+    const id = `g-${Date.now()}`;
+
+    const { data, error } = await supabase
+      .from("gallery")
+      .insert({
+        id,
+        title: item.title,
+        category: item.category,
+        desc: item.desc || "",
+        image: item.image
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    return {
+      ...item,
+      id,
+      createdAt: data.created_at
+    };
+  },
+
+  deleteGalleryItem: async (id: string): Promise<boolean> => {
+    await ensureBootstrapped();
+    const { error } = await supabase
+      .from("gallery")
+      .delete()
+      .eq("id", id);
+      
+    return !error;
+  },
+
+  // Events Update & Delete
+  updateEvent: async (id: string, event: Partial<Event>): Promise<boolean> => {
+    await ensureBootstrapped();
+    
+    const payload: any = {};
+    if (event.title !== undefined) payload.title = event.title;
+    if (event.slug !== undefined) payload.slug = event.slug;
+    if (event.description !== undefined) payload.description = event.description;
+    if (event.eventType !== undefined) payload.eventtype = event.eventType;
+    if (event.eventDate !== undefined) payload.eventdate = event.eventDate;
+    if (event.startTime !== undefined) payload.starttime = event.startTime;
+    if (event.endTime !== undefined) payload.endtime = event.endTime;
+    if (event.venue !== undefined) payload.venue = event.venue;
+    if (event.city !== undefined) payload.city = event.city;
+    if (event.organizer !== undefined) payload.organizer = event.organizer;
+    if (event.bannerImage !== undefined) payload.bannerimage = event.bannerImage;
+    if (event.maxParticipants !== undefined) payload.maxparticipants = event.maxParticipants;
+    if (event.status !== undefined) payload.status = event.status;
+
+    const { error } = await supabase
+      .from("events")
+      .update(payload)
+      .eq("id", id);
+
+    return !error;
+  },
+
+  deleteEvent: async (id: string): Promise<boolean> => {
+    await ensureBootstrapped();
+    const { error } = await supabase
+      .from("events")
+      .delete()
+      .eq("id", id);
+      
+    return !error;
+  },
+
+  // Safety Resources
+  getResources: async (): Promise<Resource[]> => {
+    await ensureBootstrapped();
+    const { data, error } = await supabase
+      .from("resources")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("getResources error:", error);
+      return [];
+    }
+
+    return data.map((r: any) => ({
+      id: r.id,
+      title: r.title,
+      category: r.category,
+      fileSize: r.file_size,
+      downloads: r.downloads,
+      desc: r.desc || "",
+      createdAt: r.created_at,
+    }));
+  },
+
+  addResource: async (res: Omit<Resource, "id" | "downloads" | "createdAt">): Promise<Resource> => {
+    await ensureBootstrapped();
+    const id = `res-${Date.now()}`;
+
+    const { data, error } = await supabase
+      .from("resources")
+      .insert({
+        id,
+        title: res.title,
+        category: res.category,
+        file_size: res.fileSize || "1.0 MB",
+        downloads: 0,
+        desc: res.desc || "",
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    return {
+      ...res,
+      id,
+      downloads: 0,
+      createdAt: data.created_at,
+    };
+  },
+
+  deleteResource: async (id: string): Promise<boolean> => {
+    await ensureBootstrapped();
+    const { error } = await supabase
+      .from("resources")
+      .delete()
+      .eq("id", id);
+      
+    return !error;
   }
 };
