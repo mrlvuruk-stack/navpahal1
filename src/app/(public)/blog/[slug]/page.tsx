@@ -1,4 +1,3 @@
-export const runtime = 'edge';
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Share2, Calendar, Clock, Award, Shield } from "lucide-react";

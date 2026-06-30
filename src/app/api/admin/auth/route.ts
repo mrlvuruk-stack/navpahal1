@@ -1,4 +1,3 @@
-export const runtime = 'edge';
 import { NextRequest, NextResponse } from "next/server";
 import {
   createSession,
@@ -11,7 +10,7 @@ import {
 /**
  * POST /api/admin/auth
  * Login: verify passcode against environment variable, issue session cookie.
- * The passcode is NEVER exposed to the client — comparison is server-only.
+ * The passcode is NEVER exposed to the client â€” comparison is server-only.
  */
 export async function POST(request: NextRequest) {
   try {
