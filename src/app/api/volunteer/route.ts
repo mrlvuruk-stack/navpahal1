@@ -88,9 +88,10 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json({ success: true, data: app });
-  } catch (error) {
+  } catch (error: any) {
+    console.error("POST /api/volunteer error:", error);
     return NextResponse.json(
-      { success: false, error: "Failed to submit application" },
+      { success: false, error: error.message || "Failed to submit application" },
       { status: 500 }
     );
   }
